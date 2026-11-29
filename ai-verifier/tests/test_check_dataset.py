@@ -53,7 +53,6 @@ def _dataset(data: Path, sessioni: dict[str, list[tuple[str, int]]], dimensioni=
                     "scatto": str(scatto),
                     "data_scatto": "",
                     "originale": f"Supan/AF1usate_sx/{sessione}/x.jpg",
-                    "rotazione": "0",
                 }
             )
     scrivi_csv(data / "manifest_foto.csv", righe, COLONNE_FOTO)
@@ -93,18 +92,6 @@ def test_risoluzione_bassa_e_un_errore(tmp_path):
     report = controlla(tmp_path)
 
     assert any("serve almeno 2000 px" in e for e in report.errori)
-
-
-def test_orientamento_diverso_tra_sessioni_viene_segnalato(tmp_path):
-    _dataset(
-        tmp_path,
-        {"R": R_COMPLETA, "V1": V_COMPLETA},
-        dimensioni={"R": (2400, 1800), "V1": (1800, 2400)},
-    )
-
-    report = controlla(tmp_path)
-
-    assert any("orizzontali sia verticali" in a for a in report.avvisi)
 
 
 def test_gemella_inesistente_o_di_lato_diverso(tmp_path):

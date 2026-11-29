@@ -6,7 +6,7 @@ import pytest
 from PIL import ExifTags, Image
 
 from eval.common import leggi_csv
-from eval.ingest import assegna_angolazioni, importa, leggi_rotazioni, leggi_scarpe
+from eval.ingest import assegna_angolazioni, importa, leggi_scarpe
 
 ANGOLAZIONI = [
     "laterale_esterno",
@@ -17,11 +17,15 @@ ANGOLAZIONI = [
 ]
 
 
-def _foto(path: Path, ora: str, dimensioni=(400, 300)) -> None:
-    """Crea una finta foto JPEG con la data di scatto nei metadati EXIF."""
+def _foto(path: Path, ora: str, dimensioni=(400, 300), orientamento_exif: int = 1) -> None:
+    """Crea una finta foto JPEG con data di scatto e orientamento nei metadati EXIF.
+
+    Orientamento 6 = "ruota di 90° per mostrarla", quello di una foto scattata in verticale.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     exif = Image.Exif()
     exif[ExifTags.Base.DateTime] = f"2026:11:26 {ora}"
+    exif[ExifTags.Base.Orientation] = orientamento_exif
     Image.new("RGB", dimensioni, "gray").save(path, "JPEG", exif=exif)
 
 
@@ -57,14 +61,6 @@ def test_numero_di_foto_sbagliato_viene_rifiutato():
         assegna_angolazioni(9, "V2", ANGOLAZIONI)
 
 
-def test_rotazione_non_valida_viene_rifiutata(tmp_path):
-    csv = tmp_path / "rotazioni.csv"
-    csv.write_text("file,gradi\nSupan/x/R/a.jpg,45\n", encoding="utf-8")
-
-    with pytest.raises(ValueError, match="45"):
-        leggi_rotazioni(csv)
-
-
 def test_foglio_scarpe_assegna_id_e_gemelle(tmp_path):
     _foglio_scarpe(tmp_path / "scarpe.csv")
 
@@ -85,16 +81,15 @@ def test_importazione_completa(tmp_path):
     cartella_r = raw / "SafeResale_Dataset" / "Supan" / "AF1usate_sx" / "R"
     for i, nome in enumerate(["IMG_5.jpg", "IMG_4.jpg", "IMG_3.jpg", "IMG_2.jpg", "IMG_1.jpg"]):
         _foto(cartella_r / nome, f"10:0{i}:00")
+    # Foto scattata con il telefono in verticale: pixel coricati + EXIF "ruota di 90°"
+    _foto(cartella_r / "IMG_5.jpg", "10:00:00", orientamento_exif=6)
     # Cartella con una foto in meno: va saltata e segnalata
     for i in range(4):
         _foto(raw / "SafeResale_Dataset" / "Supan" / "AF1new_sx" / "R" / f"IMG_{i}.jpg", "11:00:00")
     # Scarpa che non è nel foglio
     _foto(raw / "SafeResale_Dataset" / "Supan" / "Sconosciuta_dx" / "R" / "IMG_9.jpg", "12:00:00")
 
-    rotazioni = tmp_path / "rotazioni.csv"
-    rotazioni.write_text("file,gradi\nSupan/AF1usate_sx/R/IMG_5.jpg,90\n", encoding="utf-8")
-
-    risultato = importa(raw, out, tmp_path / "scarpe.csv", rotazioni)
+    risultato = importa(raw, out, tmp_path / "scarpe.csv")
 
     # 5 foto importate con i nomi standard, nell'ordine dell'EXIF
     foto = leggi_csv(out / "manifest_foto.csv")
@@ -104,10 +99,11 @@ def test_importazione_completa(tmp_path):
     assert foto[0]["file"] == "foto/obj01/obj01_R_laterale_esterno_1.jpg"
     assert foto[4]["angolazione"] == "cuciture_tallone"
 
-    # La foto con rotazione è stata girata (400x300 -> 300x400), l'originale no
+    # La copia appare come sul telefono (verticale, 300x400), senza metadati;
+    # l'originale non viene toccato
     with Image.open(out / foto[0]["file"]) as img:
         assert img.size == (300, 400)
-        assert not img.getexif()  # copia senza metadati
+        assert not img.getexif()
     with Image.open(cartella_r / "IMG_5.jpg") as originale:
         assert originale.size == (400, 300)
 

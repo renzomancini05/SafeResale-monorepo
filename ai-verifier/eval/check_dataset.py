@@ -4,8 +4,6 @@ Controlli:
 - foglio scarpe: gemelle esistenti, reciproche e dello stesso lato; codice etichetta presente;
 - completezza: ogni scarpa ha tutte le angolazioni in ogni sessione già scattata;
 - risoluzione: lato lungo di ogni foto >= 2000 px;
-- orientamento: la stessa angolazione di una scarpa non deve essere orizzontale in una
-  sessione e verticale in un'altra (il confronto tra foto tollera poco le rotazioni);
 - GPS: avvisa se gli originali su Drive contengono la posizione (le copie ne sono prive).
 
 Gli ERRORI vanno corretti prima della valutazione; gli AVVISI indicano cose da fare
@@ -92,8 +90,7 @@ def controlla_completezza(
 def controlla_immagini(
     data: Path, foto: list[dict[str, str]], report: Report, min_lato: int = MIN_LATO
 ) -> None:
-    """Controlla esistenza, risoluzione e orientamento coerente delle copie importate."""
-    orientamenti: dict[tuple[str, str], set[str]] = defaultdict(set)
+    """Controlla che le copie importate esistano e abbiano una risoluzione sufficiente."""
     for f in foto:
         path = data / f["file"]
         if not path.exists():
@@ -104,16 +101,6 @@ def controlla_immagini(
         if max(larghezza, altezza) < min_lato:
             report.errori.append(
                 f"{f['file']}: risoluzione {larghezza}x{altezza}, serve almeno {min_lato} px"
-            )
-        if larghezza != altezza:
-            verso = "orizzontale" if larghezza > altezza else "verticale"
-            orientamenti[(f["obj_id"], f["angolazione"])].add(verso)
-
-    for (obj_id, angolazione), versi in sorted(orientamenti.items()):
-        if len(versi) > 1:
-            report.avvisi.append(
-                f"{obj_id} {angolazione}: foto sia orizzontali sia verticali tra le sessioni "
-                f"(aggiungi la rotazione in eval/rotazioni.csv)"
             )
 
 

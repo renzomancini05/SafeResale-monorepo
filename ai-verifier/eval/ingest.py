@@ -3,7 +3,8 @@
 Cosa fa, per ogni cartella  <proprietario>/<scarpa>/<sessione>/  del Drive scaricato:
 1. ordina le foto per ora di scatto (metadati EXIF);
 2. assegna a ciascuna l'angolazione, seguendo l'ordine di app/angles.yaml;
-3. raddrizza la foto (orientamento EXIF + rotazioni scritte a mano in eval/rotazioni.csv);
+3. la mostra come la mostra il telefono (orientamento EXIF). Le foto devono essere già
+   scattate nel verso giusto: lo script non le ruota;
 4. salva una COPIA con il nome standard  obj01_R_tallone_1.jpg  senza metadati (niente GPS);
 5. crea un'anteprima della cartella con le foto intere e il nome dell'angolazione assegnata.
 
@@ -36,7 +37,6 @@ from eval.common import (
 )
 
 ESTENSIONI = {".jpg", ".jpeg", ".png"}
-ROTAZIONI_VALIDE = {0, 90, 180, 270}
 COLONNE_FOTO = [
     "file",
     "obj_id",
@@ -47,7 +47,6 @@ COLONNE_FOTO = [
     "scatto",
     "data_scatto",
     "originale",
-    "rotazione",
 ]
 COLONNE_OGGETTI = [
     "obj_id",
@@ -87,27 +86,6 @@ def leggi_scarpe(path: Path) -> list[dict[str, str]]:
         riga["lato"] = lato_da_nome(riga["scarpa"])
         riga["gemella_obj_id"] = id_per_scarpa.get(riga["gemella_di"], "")
     return righe
-
-
-def leggi_rotazioni(path: Path | None) -> dict[str, int]:
-    """Legge eval/rotazioni.csv (colonne: file,gradi). I gradi sono in senso orario.
-
-    Il file è il percorso relativo alla cartella raw, es. Supan/AF1usate_sx/R/IMG_6845.JPG.
-    """
-    if path is None or not path.exists():
-        return {}
-    rotazioni = {}
-    for riga in leggi_csv(path):
-        gradi = int(riga["gradi"])
-        if gradi not in ROTAZIONI_VALIDE:
-            raise ValueError(f"Rotazione {gradi} non valida per {riga['file']}: usa 0/90/180/270")
-        rotazioni[_chiave(riga["file"])] = gradi
-    return rotazioni
-
-
-def _chiave(percorso: str) -> str:
-    """Percorso confrontabile: barre in avanti e minuscole (Windows ignora le maiuscole)."""
-    return percorso.replace("\\", "/").strip().lower()
 
 
 def data_scatto(path: Path) -> datetime | None:
@@ -157,13 +135,15 @@ def assegna_angolazioni(
     return [(a, s) for a in angolazioni for s in range(1, per_angolazione + 1)]
 
 
-def prepara_immagine(path: Path, gradi: int) -> Image.Image:
-    """Apre la foto, applica l'orientamento EXIF e poi la rotazione manuale (senso orario)."""
+def prepara_immagine(path: Path) -> Image.Image:
+    """Apre la foto così come la mostra il telefono.
+
+    Il telefono salva i pixel sempre nello stesso verso e scrive nei metadati EXIF come
+    girarli per la visualizzazione. `exif_transpose` applica questa indicazione: senza,
+    una foto scattata in verticale verrebbe letta coricata. Non è una correzione manuale.
+    """
     with Image.open(path) as img:
-        dritta = ImageOps.exif_transpose(img).convert("RGB")
-    if gradi:
-        dritta = dritta.rotate(-gradi, expand=True)
-    return dritta
+        return ImageOps.exif_transpose(img).convert("RGB")
 
 
 def crea_anteprima(voci: list[tuple[Path, str]], titolo: str, dest: Path) -> None:
@@ -206,7 +186,6 @@ def importa(
     raw: Path,
     out: Path,
     scarpe_csv: Path,
-    rotazioni_csv: Path | None = None,
     categoria: str = "sneaker",
 ) -> Risultato:
     """Importa tutto il Drive scaricato in `raw` e scrive il dataset in `out`.
@@ -217,7 +196,6 @@ def importa(
     risultato = Risultato()
     scarpe = leggi_scarpe(scarpe_csv)
     per_nome = {s["scarpa"]: s for s in scarpe}
-    rotazioni = leggi_rotazioni(rotazioni_csv)
     angolazioni = angle_ids(categoria)
     radice = radice_dataset(raw)
 
@@ -261,12 +239,11 @@ def importa(
         voci_anteprima = []
         for (path, quando), (angolazione, scatto) in zip(ordinate, assegnazioni, strict=True):
             originale = path.relative_to(radice).as_posix()
-            gradi = rotazioni.get(_chiave(originale), 0)
             nome = nome_file(info["obj_id"], sessione, angolazione, scatto)
             dest = out / "foto" / info["obj_id"] / nome
             dest.parent.mkdir(parents=True, exist_ok=True)
             # Salvata senza EXIF: niente GPS né altri metadati personali nella copia
-            prepara_immagine(path, gradi).save(dest, "JPEG", quality=95)
+            prepara_immagine(path).save(dest, "JPEG", quality=95)
 
             risultato.foto.append(
                 {
@@ -279,7 +256,6 @@ def importa(
                     "scatto": str(scatto),
                     "data_scatto": quando.isoformat() if quando else "",
                     "originale": originale,
-                    "rotazione": str(gradi),
                 }
             )
             voci_anteprima.append((dest, f"{angolazione} #{scatto}  ({path.name})"))
@@ -302,12 +278,11 @@ def main() -> None:
     parser.add_argument("--raw", type=Path, default=Path("data/raw"), help="Drive scaricato")
     parser.add_argument("--out", type=Path, default=Path("data"), help="cartella del dataset")
     parser.add_argument("--scarpe", type=Path, required=True, help="foglio scarpe in CSV")
-    parser.add_argument("--rotazioni", type=Path, default=Path("eval/rotazioni.csv"))
     parser.add_argument("--categoria", default="sneaker")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # accenti corretti anche nella console di Windows
 
-    risultato = importa(args.raw, args.out, args.scarpe, args.rotazioni, args.categoria)
+    risultato = importa(args.raw, args.out, args.scarpe, args.categoria)
     cartelle = {(f["obj_id"], f["sessione"]) for f in risultato.foto}
     print(f"Importate {len(risultato.foto)} foto da {len(cartelle)} cartelle.")
     print(f"Anteprime in {args.out / 'anteprime'}: controllale a occhio.")
