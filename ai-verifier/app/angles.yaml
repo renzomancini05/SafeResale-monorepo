@@ -1,0 +1,38 @@
+# Angolazioni da fotografare per ogni categoria di oggetto (RS-2.4, RS-5.2).
+# È l'UNICA fonte: la usano il servizio (/angles), l'app per guidare la fotocamera
+# e gli script del dataset. L'ordine della lista è l'ordine di scatto.
+#
+# ruolo:
+#   modello   -> vista d'insieme: conferma che è il modello giusto (DINOv2)
+#   seriale   -> etichetta da leggere con l'OCR (RS-5.4)
+#   dettaglio -> primo piano di texture: distingue esemplari gemelli (RS-5.5)
+
+sneaker:
+  # Il certificato è del paio, ma si fotografa sempre la stessa scarpa.
+  scarpa: destra
+  angolazioni:
+    - id: laterale_esterno
+      titolo: Lato esterno
+      istruzioni: Scarpa intera vista dal lato esterno, telefono orizzontale, suola in basso.
+      distanza_cm: 40
+      ruolo: modello
+    - id: tallone
+      titolo: Tallone
+      istruzioni: Tallone visto da dietro, intero nell'inquadratura.
+      distanza_cm: 30
+      ruolo: modello
+    - id: etichetta_seriale
+      titolo: Etichetta interna
+      istruzioni: Etichetta interna della linguetta, testo dritto, leggibile e a fuoco.
+      distanza_cm: 10
+      ruolo: seriale
+    - id: texture_punta
+      titolo: Primo piano della punta
+      istruzioni: Primo piano della punta sopra l'alluce, la zona deve riempire la foto.
+      distanza_cm: 8
+      ruolo: dettaglio
+    - id: cuciture_tallone
+      titolo: Primo piano delle cuciture
+      istruzioni: Primo piano delle cuciture sul lato esterno vicino al tallone.
+      distanza_cm: 8
+      ruolo: dettaglio
