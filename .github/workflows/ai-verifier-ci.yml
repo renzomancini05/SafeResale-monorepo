@@ -1,0 +1,43 @@
+# Controlli automatici del servizio di verifica visiva (RNF-MAN-02).
+# Parte solo quando una modifica tocca ai-verifier/ (o questo file),
+# quindi non interferisce con l'app e con gli smart contract.
+
+name: ai-verifier CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - "ai-verifier/**"
+      - ".github/workflows/ai-verifier-ci.yml"
+  push:
+    branches: [dev, main]
+    paths:
+      - "ai-verifier/**"
+      - ".github/workflows/ai-verifier-ci.yml"
+
+jobs:
+  lint-e-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-verifier
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v4
+
+      - name: Installa Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ai-verifier/requirements-dev.txt
+
+      - name: Installa le dipendenze
+        run: pip install -r requirements-dev.txt
+
+      - name: Ruff (stile ed errori)
+        run: ruff check .
+
+      - name: Pytest
+        run: pytest
