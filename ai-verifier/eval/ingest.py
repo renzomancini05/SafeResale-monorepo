@@ -16,6 +16,7 @@ Uso (da ai-verifier/):
 
 import argparse
 import shutil
+import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -179,7 +180,7 @@ def crea_anteprima(voci: list[tuple[Path, str]], titolo: str, dest: Path) -> Non
         with Image.open(path) as img:
             miniatura = ImageOps.contain(img, (lato - 10, lato - 10))
         foglio.paste(miniatura, (x + (lato - miniatura.width) // 2, y))
-        disegno.text((x + 8, y + lato - 5), etichetta, fill="black", font=_font(18))
+        disegno.text((x + 8, y + miniatura.height + 6), etichetta, fill="black", font=_font(18))
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     foglio.save(dest, "JPEG", quality=85)
@@ -304,6 +305,7 @@ def main() -> None:
     parser.add_argument("--rotazioni", type=Path, default=Path("eval/rotazioni.csv"))
     parser.add_argument("--categoria", default="sneaker")
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # accenti corretti anche nella console di Windows
 
     risultato = importa(args.raw, args.out, args.scarpe, args.rotazioni, args.categoria)
     cartelle = {(f["obj_id"], f["sessione"]) for f in risultato.foto}
