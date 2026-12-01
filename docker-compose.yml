@@ -7,3 +7,7 @@ services:
       - ./saferesale-app:/app
       - /app/node_modules
     command: npm run dev
+  ai-verifier:
+    build: ./ai-verifier
+    ports:
+      - "8000:8000"
