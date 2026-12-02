@@ -3,3 +3,5 @@ uvicorn[standard]
 pydantic-settings
 python-multipart
 pyyaml
+numpy
+opencv-python-headless
