@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from app.config import get_settings
 from app.schemas import QualityResponse
 
 LATO_ANALISI = 1024  # le misure si fanno sempre sulla foto ridotta a questo lato lungo
@@ -27,13 +28,13 @@ MESSAGGI = {
 
 @dataclass(frozen=True)
 class Soglie:
-    """Limiti oltre i quali la foto va rifatta (da tarare sulle foto di qualita/)."""
+    """Limiti oltre i quali la foto va rifatta."""
 
-    nitidezza_min: float = 100.0
-    luminosita_min: float = 40.0
-    luminosita_max: float = 215.0
-    bruciati_max: float = 0.20
-    neri_max: float = 0.40
+    nitidezza_min: float
+    luminosita_min: float
+    luminosita_max: float
+    bruciati_max: float
+    neri_max: float
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,18 @@ class Misure:
     luminosita: float  # media dei grigi, da 0 (nero) a 255 (bianco)
     bruciati: float  # frazione di pixel quasi bianchi
     neri: float  # frazione di pixel quasi neri
+
+
+def soglie_configurate() -> Soglie:
+    """Le soglie lette dalla configurazione (file .env)."""
+    impostazioni = get_settings()
+    return Soglie(
+        nitidezza_min=impostazioni.qualita_nitidezza_min,
+        luminosita_min=impostazioni.qualita_luminosita_min,
+        luminosita_max=impostazioni.qualita_luminosita_max,
+        bruciati_max=impostazioni.qualita_bruciati_max,
+        neri_max=impostazioni.qualita_neri_max,
+    )
 
 
 def leggi_grigio(dati: bytes) -> np.ndarray:
@@ -77,7 +90,7 @@ def misura(grigio: np.ndarray) -> Misure:
 
 def problema(misure: Misure, soglie: Soglie | None = None) -> str | None:
     """Restituisce il difetto della foto ("scura", "bruciata", "mossa") o None se va bene."""
-    soglie = soglie or Soglie()
+    soglie = soglie or soglie_configurate()
     if misure.luminosita < soglie.luminosita_min or misure.neri > soglie.neri_max:
         return "scura"
     if misure.luminosita > soglie.luminosita_max or misure.bruciati > soglie.bruciati_max:

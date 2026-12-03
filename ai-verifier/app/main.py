@@ -1,10 +1,13 @@
 """Applicazione FastAPI del servizio di verifica visiva."""
 
-from fastapi import FastAPI, HTTPException
+from typing import Annotated
 
-from app.angles import Categoria, get_category
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+
+from app.angles import Categoria, angle_ids, get_category
 from app.config import get_settings
-from app.schemas import HealthResponse
+from app.pipeline.quality import controlla
+from app.schemas import HealthResponse, QualityResponse
 
 app = FastAPI(
     title="SafeResale ai-verifier",
@@ -34,3 +37,24 @@ def angles(categoria: str) -> Categoria:
         return get_category(categoria)
     except KeyError as errore:
         raise HTTPException(status_code=404, detail=str(errore)) from errore
+
+
+@app.post("/quality", response_model=QualityResponse)
+def quality(
+    image: Annotated[UploadFile, File()],
+    category: Annotated[str, Form()],
+    angle: Annotated[str, Form()],
+) -> QualityResponse:
+    """Controlla una foto appena scattata e, se non va, dice perché e cosa fare (RS-5.3)."""
+    try:
+        angolazioni = angle_ids(category)
+    except KeyError as errore:
+        raise HTTPException(status_code=404, detail=str(errore)) from errore
+    if angle not in angolazioni:
+        raise HTTPException(
+            status_code=422, detail=f"Angolazione '{angle}' non prevista per '{category}'"
+        )
+    try:
+        return controlla(image.file.read())
+    except ValueError as errore:
+        raise HTTPException(status_code=422, detail=str(errore)) from errore

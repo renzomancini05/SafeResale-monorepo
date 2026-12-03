@@ -4,7 +4,8 @@ import cv2
 import numpy as np
 import pytest
 
-from app.pipeline.quality import Soglie, controlla, misura, problema, riduci
+from app.config import get_settings
+from app.pipeline.quality import controlla, misura, problema, riduci
 
 
 def _jpeg(grigio: np.ndarray) -> bytes:
@@ -53,10 +54,13 @@ def test_risposta_con_motivo_e_azione():
     assert risposta.action
 
 
-def test_soglie_personalizzate(nitida):
-    severissime = Soglie(nitidezza_min=1e9)
-
-    assert problema(misura(nitida), severissime) == "mossa"
+def test_soglie_lette_dal_env(nitida, monkeypatch):
+    monkeypatch.setenv("QUALITA_NITIDEZZA_MIN", "1e9")
+    get_settings.cache_clear()
+    try:
+        assert problema(misura(nitida)) == "mossa"
+    finally:
+        get_settings.cache_clear()
 
 
 def test_riduzione_al_lato_di_analisi():

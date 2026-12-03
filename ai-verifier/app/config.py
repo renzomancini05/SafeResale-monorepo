@@ -16,6 +16,13 @@ class Settings(BaseSettings):
 
     pipeline_version: str = "0.1.0"
 
+    # Soglie del controllo di qualità, tarate con eval/eval_quality.py
+    qualita_nitidezza_min: float = 100.0
+    qualita_luminosita_min: float = 40.0
+    qualita_luminosita_max: float = 215.0
+    qualita_bruciati_max: float = 0.20
+    qualita_neri_max: float = 0.40
+
 
 @lru_cache
 def get_settings() -> Settings:
