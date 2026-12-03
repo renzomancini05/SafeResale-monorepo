@@ -12,7 +12,7 @@ Riferimenti: SRS §3.1.5 (RS-5.x), RS-2.4, RS-2.5, RNF-AFF-02, RNF-ICO-01/02, RN
 |---|---|---|
 | `GET /health` | ✅ disponibile | sapere se il servizio è acceso |
 | `GET /angles/{categoria}` | ✅ disponibile | sapere quali foto scattare e come |
-| `POST /quality` | in sviluppo (1/12) | controllare subito una singola foto |
+| `POST /quality` | ✅ disponibile | controllare subito una singola foto |
 | `POST /verify` | in sviluppo (12/12) | verifica completa → rapporto firmato |
 
 ---
@@ -44,7 +44,7 @@ Le angolazioni da fotografare, nell'ordine di scatto (RS-2.4, RS-5.2). Nel proto
 - Categoria inesistente → `404`.
 - Fonte unica: `app/angles.yaml`.
 
-## POST /quality *(in sviluppo)*
+## POST /quality
 
 Controlla una foto appena scattata, all'emissione (RS-2.5) e alla verifica (RS-5.3).
 
@@ -52,9 +52,11 @@ Controlla una foto appena scattata, all'emissione (RS-2.5) e alla verifica (RS-5
 
 **Risposta:**
 ```json
-{ "ok": false, "reason": "Foto mossa", "action": "Tieni fermo il telefono e scatta di nuovo" }
+{ "ok": false, "reason": "Foto mossa o sfocata", "action": "Tieni fermo il telefono e tocca lo schermo sulla scarpa per mettere a fuoco" }
 ```
 Con `ok: true`, `reason` e `action` sono `null`.
+
+**Errori:** `404` se la categoria non esiste, `422` se l'angolazione non è prevista per la categoria o il file non è un'immagine leggibile.
 
 ## POST /verify *(in sviluppo)*
 
