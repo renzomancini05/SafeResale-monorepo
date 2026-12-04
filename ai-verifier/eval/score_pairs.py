@@ -1,0 +1,81 @@
+"""Calcola il punteggio SIFT di ogni coppia di foto e lo salva in CSV.
+
+Legge un file di coppie creato da eval/build_pairs.py e aggiunge le colonne
+`corrispondenze` e `punteggio` (numero di inlier).
+
+Uso (da ai-verifier/):
+    python -m eval.score_pairs --coppie data/coppie/coppie_taratura.csv
+"""
+
+import argparse
+import statistics
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+from app.pipeline.baseline_sift import Punti, corrispondenze, estrai, inlier
+from app.pipeline.quality import leggi_grigio
+from eval.common import leggi_csv, scrivi_csv
+
+
+def foto_della_coppia(riga: dict) -> tuple[str, str]:
+    """Le due foto di una riga, sia per le coppie ROC sia per le verifiche."""
+    if "foto_a" in riga:
+        return riga["foto_a"], riga["foto_b"]
+    return riga["foto_query"], riga["foto_rif"]
+
+
+def calcola(righe: list[dict], data: Path) -> list[dict]:
+    """Aggiunge a ogni coppia il numero di corrispondenze e di inlier."""
+    punti: dict[str, Punti] = {}  # ogni foto si analizza una volta sola
+
+    def punti_di(file: str) -> Punti:
+        if file not in punti:
+            punti[file] = estrai(leggi_grigio((data / file).read_bytes()))
+        return punti[file]
+
+    risultato = []
+    for n, riga in enumerate(righe, start=1):
+        a, b = (punti_di(f) for f in foto_della_coppia(riga))
+        coppie = corrispondenze(a, b)
+        risultato.append({**riga, "corrispondenze": len(coppie), "punteggio": inlier(a, b, coppie)})
+        if n % 500 == 0:
+            print(f"  {n}/{len(righe)} coppie")
+    return risultato
+
+
+def stampa_mediane(righe: list[dict]) -> None:
+    """Mediana del punteggio per angolazione e tipo di coppia."""
+    gruppi = defaultdict(list)
+    for r in righe:
+        gruppi[r["angolazione"], r["tipo"]].append(r["punteggio"])
+    tipi = sorted({tipo for _, tipo in gruppi})
+    print(f"\nMediana degli inlier\n{'':>18}" + "".join(f"{t:>15}" for t in tipi))
+    for angolazione in sorted({a for a, _ in gruppi}):
+        valori = [statistics.median(gruppi.get((angolazione, t), [0])) for t in tipi]
+        print(f"{angolazione:>18}" + "".join(f"{v:>15g}" for v in valori))
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Punteggi SIFT delle coppie di foto")
+    parser.add_argument("--coppie", type=Path, required=True, help="CSV di build_pairs")
+    parser.add_argument("--data", type=Path, default=Path("data"), help="cartella del dataset")
+    parser.add_argument("--out", type=Path, default=Path("eval/out"))
+    args = parser.parse_args()
+
+    righe = leggi_csv(args.coppie)
+    inizio = time.perf_counter()
+    risultato = calcola(righe, args.data)
+    secondi = time.perf_counter() - inizio
+
+    out = args.out / f"punteggi_sift_{args.coppie.stem}.csv"
+    scrivi_csv(out, risultato, [*righe[0].keys(), "corrispondenze", "punteggio"])
+    stampa_mediane(risultato)
+    print(f"\n{len(righe)} coppie in {secondi:.0f} s ({secondi / len(righe):.2f} s a coppia)")
+    print(f"Punteggi salvati in {out}")
+
+
+if __name__ == "__main__":
+    main()
