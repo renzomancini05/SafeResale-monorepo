@@ -17,8 +17,8 @@ def _jpeg(grigio: np.ndarray) -> bytes:
 
 @pytest.fixture
 def nitida() -> np.ndarray:
-    """Rumore casuale: pieno di dettagli e con luminosità media."""
-    return np.random.default_rng(0).integers(0, 256, (1500, 2000), dtype=np.uint8)
+    """Rumore casuale con grigi medi: pieno di dettagli e ben esposto."""
+    return np.random.default_rng(0).integers(20, 230, (1500, 2000), dtype=np.uint8)
 
 
 def test_foto_nitida_e_ben_esposta_va_bene(nitida):
@@ -32,6 +32,21 @@ def test_foto_mossa(nitida):
     mossa = cv2.GaussianBlur(nitida, (0, 0), 8)
 
     assert problema(misura(mossa)) == "mossa"
+
+
+def test_foto_in_penombra_e_scura_non_mossa(nitida):
+    penombra = (cv2.GaussianBlur(nitida, (0, 0), 8) * 0.4).astype(np.uint8)
+
+    assert problema(misura(penombra)) == "scura"
+
+
+def test_basta_un_riquadro_nitido():
+    # Sfondo liscio e un piccolo dettaglio a fuoco: sull'intera foto la varianza
+    # sarebbe ~37 (sotto soglia), nel riquadro più nitido è ~590
+    foto = np.full((1500, 2000), 128, np.uint8)
+    foto[:300, :400] = np.random.default_rng(0).integers(100, 160, (300, 400), dtype=np.uint8)
+
+    assert problema(misura(foto)) is None
 
 
 def test_foto_nera_e_scura():
