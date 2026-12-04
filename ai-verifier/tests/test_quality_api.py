@@ -23,7 +23,7 @@ def _invia(dati: bytes, category="sneaker", angle="tallone"):
 
 
 def test_foto_buona():
-    nitida = np.random.default_rng(0).integers(0, 256, (600, 800), dtype=np.uint8)
+    nitida = np.random.default_rng(0).integers(20, 230, (600, 800), dtype=np.uint8)
 
     risposta = _invia(_jpeg(nitida))
 

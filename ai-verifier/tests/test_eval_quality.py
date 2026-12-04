@@ -14,7 +14,7 @@ def _salva(path: Path, grigio: np.ndarray) -> None:
 
 
 def test_taratura_su_cartella_finta(tmp_path):
-    nitida = np.random.default_rng(0).integers(0, 256, (600, 800), dtype=np.uint8)
+    nitida = np.random.default_rng(0).integers(20, 230, (600, 800), dtype=np.uint8)
     _salva(tmp_path / "buona" / "a.jpg", nitida)
     _salva(tmp_path / "mossa" / "b.jpg", cv2.GaussianBlur(nitida, (0, 0), 8))
     _salva(tmp_path / "scura" / "c.jpg", np.zeros((600, 800), np.uint8))
