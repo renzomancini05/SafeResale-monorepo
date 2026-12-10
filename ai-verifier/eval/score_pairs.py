@@ -1,22 +1,26 @@
-"""Calcola il punteggio SIFT di ogni coppia di foto e lo salva in CSV.
+"""Calcola il punteggio di ogni coppia di foto (SIFT o SuperPoint) e lo salva in CSV.
 
 Legge un file di coppie creato da eval/build_pairs.py e aggiunge le colonne
 `corrispondenze` e `punteggio` (numero di inlier).
 
 Uso (da ai-verifier/):
-    python -m eval.score_pairs --coppie data/coppie/coppie_taratura.csv
+    python -m eval.score_pairs --coppie data/coppie/coppie_taratura.csv --metodo superpoint
 """
 
 import argparse
+import importlib
 import statistics
 import sys
 import time
 from collections import defaultdict
 from pathlib import Path
 
-from app.pipeline.baseline_sift import Punti, corrispondenze, estrai, inlier
+from app.pipeline.baseline_sift import inlier
 from app.pipeline.quality import leggi_grigio
 from eval.common import leggi_csv, scrivi_csv
+
+# il modulo si importa solo se serve: SuperPoint carica PyTorch, che è lento
+METODI = {"sift": "app.pipeline.baseline_sift", "superpoint": "app.pipeline.matcher"}
 
 
 def foto_della_coppia(riga: dict) -> tuple[str, str]:
@@ -26,19 +30,20 @@ def foto_della_coppia(riga: dict) -> tuple[str, str]:
     return riga["foto_query"], riga["foto_rif"]
 
 
-def calcola(righe: list[dict], data: Path) -> list[dict]:
+def calcola(righe: list[dict], data: Path, metodo: str = "sift") -> list[dict]:
     """Aggiunge a ogni coppia il numero di corrispondenze e di inlier."""
-    punti: dict[str, Punti] = {}  # ogni foto si analizza una volta sola
+    modulo = importlib.import_module(METODI[metodo])
+    punti = {}  # ogni foto si analizza una volta sola
 
-    def punti_di(file: str) -> Punti:
+    def punti_di(file: str):
         if file not in punti:
-            punti[file] = estrai(leggi_grigio((data / file).read_bytes()))
+            punti[file] = modulo.estrai(leggi_grigio((data / file).read_bytes()))
         return punti[file]
 
     risultato = []
     for n, riga in enumerate(righe, start=1):
         a, b = (punti_di(f) for f in foto_della_coppia(riga))
-        coppie = corrispondenze(a, b)
+        coppie = modulo.corrispondenze(a, b)
         risultato.append({**riga, "corrispondenze": len(coppie), "punteggio": inlier(a, b, coppie)})
         if n % 500 == 0:
             print(f"  {n}/{len(righe)} coppie")
@@ -59,18 +64,19 @@ def stampa_mediane(righe: list[dict]) -> None:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Punteggi SIFT delle coppie di foto")
+    parser = argparse.ArgumentParser(description="Punteggi delle coppie di foto")
     parser.add_argument("--coppie", type=Path, required=True, help="CSV di build_pairs")
+    parser.add_argument("--metodo", choices=METODI, default="sift")
     parser.add_argument("--data", type=Path, default=Path("data"), help="cartella del dataset")
     parser.add_argument("--out", type=Path, default=Path("eval/out"))
     args = parser.parse_args()
 
     righe = leggi_csv(args.coppie)
     inizio = time.perf_counter()
-    risultato = calcola(righe, args.data)
+    risultato = calcola(righe, args.data, args.metodo)
     secondi = time.perf_counter() - inizio
 
-    out = args.out / f"punteggi_sift_{args.coppie.stem}.csv"
+    out = args.out / f"punteggi_{args.metodo}_{args.coppie.stem}.csv"
     scrivi_csv(out, risultato, [*righe[0].keys(), "corrispondenze", "punteggio"])
     stampa_mediane(risultato)
     print(f"\n{len(righe)} coppie in {secondi:.0f} s ({secondi / len(righe):.2f} s a coppia)")
