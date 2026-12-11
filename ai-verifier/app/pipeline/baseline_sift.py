@@ -28,9 +28,10 @@ class Punti:
     descrittori: np.ndarray | None
 
 
-def estrai(grigio: np.ndarray) -> Punti:
-    """Trova i punti chiave SIFT sulla foto ridotta a 1024 px."""
-    punti, descrittori = _sift.detectAndCompute(riduci(grigio), None)
+def estrai(grigio: np.ndarray, area: np.ndarray | None = None) -> Punti:
+    """Trova i punti chiave SIFT sulla foto ridotta a 1024 px (solo dentro `area`, se c'è)."""
+    filtro = None if area is None else area.astype(np.uint8)
+    punti, descrittori = _sift.detectAndCompute(riduci(grigio), filtro)
     return Punti(np.float32([p.pt for p in punti]), descrittori)
 
 

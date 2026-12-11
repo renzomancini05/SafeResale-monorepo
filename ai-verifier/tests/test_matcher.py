@@ -35,3 +35,14 @@ def test_foto_senza_dettagli_non_da_errori(foto):
 
     assert corrispondenze(estrai(liscia), estrai(foto)) == []
     assert punteggio(estrai(liscia), estrai(foto)) == 0
+
+
+def test_punti_solo_dentro_la_maschera(foto):
+    area = np.zeros((600, 800), bool)
+    area[:, :400] = True  # tengo solo la metà sinistra
+
+    punti = estrai(foto, area)
+
+    assert len(punti.posizioni) > 0
+    assert (punti.posizioni[:, 0] < 400).all()
+    assert len(punti.dati["descriptors"][0]) == len(punti.posizioni)

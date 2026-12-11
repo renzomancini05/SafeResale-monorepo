@@ -34,6 +34,7 @@ def test_curva_roc_va_da_0_a_1():
 
 def test_nome_metodo_dal_file():
     assert nome_metodo(Path("eval/out/punteggi_superpoint_coppie_roc.csv")) == "superpoint"
+    assert nome_metodo(Path("punteggi_sift_senza_sfondo_coppie_roc.csv")) == "sift_senza_sfondo"
 
 
 def test_grafici_salvati(tmp_path):

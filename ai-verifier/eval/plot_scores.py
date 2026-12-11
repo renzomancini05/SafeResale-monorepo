@@ -30,8 +30,8 @@ def carica(path: Path) -> dict[str, dict[str, np.ndarray]]:
 
 
 def nome_metodo(path: Path) -> str:
-    """Il metodo dal nome del file: punteggi_superpoint_coppie_roc.csv -> superpoint."""
-    return path.stem.split("_")[1]
+    """Il metodo dal nome del file, ad esempio punteggi_sift_coppie_roc.csv -> sift."""
+    return path.stem.removeprefix("punteggi_").split("_coppie")[0]
 
 
 def auc(stesse: np.ndarray, gemelle: np.ndarray) -> float:
@@ -109,7 +109,7 @@ def main() -> None:
     scrivi_csv(args.out / "auc_per_angolazione.csv", righe, ["angolazione", *metodi])
     print("AUC stessa scarpa contro gemella")
     for r in righe:
-        print(f"{r['angolazione']:>18}" + "".join(f"{m:>12} {r[m]:.3f}" for m in metodi))
+        print(f"{r['angolazione']:>18}" + "".join(f"   {m} {r[m]:.3f}" for m in metodi))
     print(f"\nGrafici salvati in {args.out}")
 
 
