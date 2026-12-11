@@ -11,3 +11,4 @@ opencv-python-headless
 torch
 torchvision
 kornia
+rembg[cpu]

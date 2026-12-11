@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
+from eval import score_pairs
 from eval.score_pairs import calcola, foto_della_coppia
 
 
@@ -33,3 +34,31 @@ def test_punteggi_aggiunti_a_ogni_coppia(tmp_path, metodo):
     assert stessa["tipo"] == "stessa"
     assert stessa["punteggio"] > diversa["punteggio"]
     assert diversa["corrispondenze"] >= diversa["punteggio"]
+
+
+def test_senza_sfondo_usa_la_maschera(tmp_path, monkeypatch):
+    _salva(tmp_path / "foto" / "a.jpg", 0)
+    usate = []
+
+    def maschera_finta(colore):
+        usate.append(colore.shape)
+        return np.ones((600, 800), bool)  # tutta "scarpa": il punteggio non cambia
+
+    monkeypatch.setattr(score_pairs, "maschera", maschera_finta)
+    righe = [_coppia("stessa", "foto/a.jpg")]
+
+    [con] = calcola(righe, tmp_path)
+    [senza] = calcola(righe, tmp_path, senza_sfondo=True)
+
+    assert usate == [(600, 800, 3)]  # una foto, letta a colori
+    assert con["punteggio"] == senza["punteggio"]
+
+
+def test_etichetta_senza_ritaglio(tmp_path, monkeypatch):
+    _salva(tmp_path / "foto" / "a.jpg", 0)
+    monkeypatch.setattr(score_pairs, "maschera", lambda colore: pytest.fail("non va ritagliata"))
+    riga = {**_coppia("stessa", "foto/a.jpg"), "angolazione": "etichetta_seriale"}
+
+    [risultato] = calcola([riga], tmp_path, senza_sfondo=True)
+
+    assert risultato["punteggio"] > 100

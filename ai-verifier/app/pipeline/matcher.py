@@ -34,10 +34,21 @@ def modelli() -> tuple[SuperPoint, LightGlue]:
     return SuperPoint(max_num_keypoints=MAX_PUNTI).eval(), LightGlue(features="superpoint").eval()
 
 
-def estrai(grigio: np.ndarray) -> Punti:
-    """Trova i punti chiave SuperPoint sulla foto ridotta a 1024 px."""
+def dentro(posizioni: np.ndarray, area: np.ndarray) -> np.ndarray:
+    """Per ogni punto (x, y) dice se cade dentro la maschera."""
+    x = np.clip(posizioni[:, 0].astype(int), 0, area.shape[1] - 1)
+    y = np.clip(posizioni[:, 1].astype(int), 0, area.shape[0] - 1)
+    return area[y, x]
+
+
+def estrai(grigio: np.ndarray, area: np.ndarray | None = None) -> Punti:
+    """Trova i punti chiave SuperPoint sulla foto ridotta a 1024 px (solo dentro `area`, se c'è)."""
     immagine = torch.from_numpy(riduci(grigio)).float()[None] / 255
     dati = modelli()[0].extract(immagine, resize=None)
+    if area is not None:  # scarta i punti sullo sfondo
+        tieni = torch.from_numpy(dentro(dati["keypoints"][0].numpy(), area))
+        for chiave in ("keypoints", "keypoint_scores", "descriptors"):
+            dati[chiave] = dati[chiave][:, tieni]
     return Punti(dati["keypoints"][0].numpy(), dati)
 
 

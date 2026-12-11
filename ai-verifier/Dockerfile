@@ -11,9 +11,9 @@ RUN pip install --no-cache-dir -r requirements.txt \
 
 COPY app ./app
 
-# scarica i pesi di SuperPoint e LightGlue durante la build, non alla prima verifica
-RUN python -c "from app.pipeline.matcher import modelli; modelli()"
-
+# scarica i pesi di SuperPoint, LightGlue e rembg durante la build, non alla prima verifica
+RUN python -c "from app.pipeline.matcher import modelli; modelli()" \
+    && python -c "from app.pipeline.segmentation import sessione; sessione()"
 
 EXPOSE 8000
 
