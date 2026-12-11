@@ -2,6 +2,7 @@
 
 import cv2
 import numpy as np
+import pytest
 
 from eval.score_pairs import calcola, foto_della_coppia
 
@@ -21,12 +22,13 @@ def _coppia(tipo, foto_b):
     return {"angolazione": "tallone", "tipo": tipo, "foto_a": "foto/a.jpg", "foto_b": foto_b}
 
 
-def test_punteggi_aggiunti_a_ogni_coppia(tmp_path):
+@pytest.mark.parametrize("metodo", ["sift", "superpoint"])
+def test_punteggi_aggiunti_a_ogni_coppia(tmp_path, metodo):
     _salva(tmp_path / "foto" / "a.jpg", 0)
     _salva(tmp_path / "foto" / "b.jpg", 1)
     righe = [_coppia("stessa", "foto/a.jpg"), _coppia("gemella", "foto/b.jpg")]
 
-    stessa, diversa = calcola(righe, tmp_path)
+    stessa, diversa = calcola(righe, tmp_path, metodo)
 
     assert stessa["tipo"] == "stessa"
     assert stessa["punteggio"] > diversa["punteggio"]

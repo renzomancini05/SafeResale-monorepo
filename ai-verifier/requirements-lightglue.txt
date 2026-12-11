@@ -1,0 +1,3 @@
+# SuperPoint + LightGlue (RS-5.5), da installare con --no-deps:
+# le sue dipendenze sono già in requirements.txt, così non arriva opencv-python
+lightglue @ https://github.com/cvg/LightGlue/archive/5a650c444718caffc2669dc0094cde908f42dd73.zip
