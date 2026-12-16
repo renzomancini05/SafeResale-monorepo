@@ -11,10 +11,11 @@ RUN pip install --no-cache-dir -r requirements.txt \
 
 COPY app ./app
 
-# scarica i pesi di SuperPoint, LightGlue, rembg e dell'OCR durante la build, non alla prima verifica
+# scarica i pesi di SuperPoint, LightGlue, rembg, OCR e DINOv2 durante la build, non alla prima verifica
 RUN python -c "from app.pipeline.matcher import modelli; modelli()" \
     && python -c "from app.pipeline.segmentation import sessione; sessione()" \
-    && python -c "from app.pipeline.ocr import lettore; lettore()"
+    && python -c "from app.pipeline.ocr import lettore; lettore()" \
+    && python -c "from app.pipeline.global_check import rete; rete()"
 
 EXPOSE 8000
 
