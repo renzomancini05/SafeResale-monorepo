@@ -13,3 +13,4 @@ torchvision
 kornia
 rembg[cpu]
 rapidocr
+timm
