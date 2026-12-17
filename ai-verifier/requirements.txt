@@ -14,3 +14,4 @@ kornia
 rembg[cpu]
 rapidocr
 timm
+scikit-image
