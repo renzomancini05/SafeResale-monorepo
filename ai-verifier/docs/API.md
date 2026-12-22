@@ -113,7 +113,7 @@ VerificationReport(
   uint256 tokenId,
   uint256 offerNonce,
   address buyer,
-  uint8   verdict,      // 0 = CONFORME, 1 = NON_CONFORME, 2 = INCERTO
+  uint8   verdict,      // 0 = CONFORME, 1 = INCERTO, 2 = NON_CONFORME (come nel contratto)
   bytes32 reportHash,   // keccak256 del JSON di "report" in forma canonica
   uint64  issuedAt
 )
