@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { Invito } from "../account/Profilo";
+import { useSessione } from "../account/sessione";
 import Navigazione from "../Navigazione";
 import { useRef, useState } from "react";
 import type { Certificato } from "./demo";
@@ -10,6 +13,13 @@ function Campo({ label, valore }: { label: string; valore: string }) {
 }
 
 export default function Portafoglio({ certificati }: { certificati: Certificato[] }) {
+  const { profilo } = useSessione();
+  if (!profilo) return <Invito />;
+  return <Elenco key={profilo.email + (profilo.indirizzoWallet ?? "")}
+    emittente={profilo.emittenteApprovato} certificati={profilo.indirizzoWallet ? certificati : []} />;
+}
+
+function Elenco({ certificati, emittente }: { certificati: Certificato[]; emittente: boolean }) {
   const [bene, seleziona] = useState<Certificato | null>(null);
   const [storico, mostraStorico] = useState(false);
   const [azione, impostaAzione] = useState("");
@@ -62,8 +72,8 @@ export default function Portafoglio({ certificati }: { certificati: Certificato[
             ))}
           </ul>
           <div className="sr-wallet-menu">
-            {anteprima("Emetti un certificato")}
-            {anteprima("Account e wallet")}
+            {emittente && anteprima("Emetti un certificato")}
+            <Link href="/account" className="sr-wallet-link">Account e wallet</Link>
             {anteprima("Offerte ricevute")}
           </div>
         </>

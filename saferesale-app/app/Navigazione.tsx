@@ -7,8 +7,8 @@ const sezioni = [
 ] as const;
 
 type Props = {
-  attiva: (typeof sezioni)[number]["id"];
-  tornaInizio: () => void;
+  attiva?: (typeof sezioni)[number]["id"];
+  tornaInizio?: () => void;
 };
 
 export default function Navigazione({ attiva, tornaInizio }: Props) {
