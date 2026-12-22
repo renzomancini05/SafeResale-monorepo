@@ -5,6 +5,8 @@
   background: #f5f5ee;
   color: var(--graphite);
   min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   font-size: 14px;
   line-height: 1.25;
   color-scheme: light;
@@ -22,7 +24,7 @@
 }
 .sr-wallet-header svg { color: var(--lime); margin-top: 4px; }
 .sr-wallet-header span { margin-left: auto; font-size: 11px; color: #d0d3c8; text-transform: uppercase; }
-.sr-wallet-main { max-width: 480px; margin: auto; padding: 27px 20px max(16px, env(safe-area-inset-bottom)); }
+.sr-wallet-main { width: min(100%, 480px); margin: 0 auto; padding: 24px 20px 6px; }
 .sr-wallet-occhiello, .sr-wallet-campo dt { font-size: 12px; color: var(--muted); font-weight: 700; }
 .sr-wallet-occhiello { text-transform: uppercase; margin-left: 2px; }
 .sr-wallet-main h1 { font-size: 29px; font-weight: 700; line-height: 35px; margin: 16px 0 14px; outline: none; }
@@ -52,7 +54,7 @@
 .sr-wallet-card b { border-radius: 24px; padding: 7px 12px; background: var(--lime); color: var(--graphite); margin-top: 4px; }
 .sr-wallet-card b[data-stato="In cessione"] { background: #ffdf9e; }
 .sr-wallet-card b[data-stato="Rubato"] { background: #ffd1ca; }
-.sr-wallet-menu { gap: 7px; margin-top: 23px; }
+.sr-wallet-menu { gap: 7px; margin-top: 16px; }
 .sr-wallet-link, .sr-wallet-primaria, .sr-wallet-indietro {
   display: flex;
   justify-content: space-between;
@@ -67,7 +69,6 @@
 .sr-wallet-link::after, .sr-wallet-primaria::after, .sr-wallet-indietro::after, .sr-wallet-card::after { content: "›"; font-size: 20px; line-height: 1; }
 .sr-wallet-link::after, .sr-wallet-primaria::after, .sr-wallet-indietro::after { font-weight: 400; }
 .sr-wallet-primaria { background: var(--lime); }
-.sr-wallet-registro { padding: 10px; min-height: 44px; margin-top: 7px; font-weight: 700; }
 .sr-wallet-dati { gap: 10px; }
 .sr-wallet-campo { background: white; padding: 10px 15px; border-radius: 13px; min-height: 68px; }
 .sr-wallet-campo dd { margin-top: 6px; font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
@@ -75,7 +76,7 @@
 .sr-wallet-azioni p { min-height: 45px; padding: 12px 4px; }
 .sr-wallet-indietro { margin-top: 41px; }
 .sr-wallet-eventi { padding-top: 3px; min-height: 414px; align-content: start; }
-.sr-wallet-main footer { text-align: center; margin-top: 12px; color: var(--muted); font-size: 11px; }
+.sr-wallet-main footer { text-align: center; margin-top: 6px; color: var(--muted); font-size: 11px; }
 .sr-wallet-main dialog { margin: auto; padding: 24px; width: min(350px, 90vw); border-radius: 16px; color: inherit; background: white; }
 .sr-wallet-main dialog::backdrop { background: #23262f99; }
 .sr-wallet-main h2 { font-size: 21px; font-weight: 700; }

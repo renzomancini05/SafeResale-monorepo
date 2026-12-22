@@ -1,5 +1,6 @@
 "use client";
 
+import Navigazione from "../Navigazione";
 import { useRef, useState } from "react";
 import type { Certificato } from "./demo";
 
@@ -41,6 +42,7 @@ export default function Portafoglio({ certificati }: { certificati: Certificato[
     : rubato ? "Attenzione · Furto segnalato" : "I miei certificati";
 
   return (
+    <>
     <main className="sr-wallet-main">
       <p className="sr-wallet-occhiello">{etichetta}</p>
       <h1 tabIndex={-1} ref={titolo}>{storico ? "Cronologia" : bene?.modello ?? "I miei certificati"}</h1>
@@ -63,10 +65,6 @@ export default function Portafoglio({ certificati }: { certificati: Certificato[
             {anteprima("Emetti un certificato")}
             {anteprima("Account e wallet")}
             {anteprima("Offerte ricevute")}
-            <button className="sr-wallet-registro" onClick={() => {
-              impostaAzione("Consulta il registro pubblico");
-              dialogo.current?.showModal();
-            }}>Consulta il registro pubblico</button>
           </div>
         </>
       ) : (
@@ -105,5 +103,7 @@ export default function Portafoglio({ certificati }: { certificati: Certificato[
         <button className="sr-wallet-primaria" onClick={() => dialogo.current?.close()}>Chiudi</button>
       </dialog>
     </main>
+    <Navigazione attiva="portafoglio" tornaInizio={() => apri(null)} />
+    </>
   );
 }

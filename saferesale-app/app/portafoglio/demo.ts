@@ -1,4 +1,5 @@
 export type Certificato = {
+  marca: string;
   modello: string;
   categoria: string;
   seriale: string;
@@ -16,17 +17,17 @@ const passaggi: Certificato["eventi"] = [
 
 export const esempi: Certificato[] = [
   {
-    modello: "Orbita 38", categoria: "Orologio", seriale: "AN-00381",
+    marca: "Atelier Nove", modello: "Orbita 38", categoria: "Orologio", seriale: "AN-00381",
     emittente: "Atelier Nove", emissione: "12 mag 2026",
     stato: "Attivo", eventi: passaggi,
   },
   {
-    modello: "Linea 24", categoria: "Borsa", seriale: "LM-02418",
+    marca: "Lume Milano", modello: "Linea 24", categoria: "Borsa", seriale: "LM-02418",
     emittente: "Lume Milano", emissione: "08 giu 2026",
     stato: "In cessione", eventi: passaggi,
   },
   {
-    modello: "Arco S", categoria: "Occhiali", seriale: "FA-00917",
+    marca: "Forma Atelier", modello: "Arco S", categoria: "Occhiali", seriale: "FA-00917",
     emittente: "Forma Atelier", emissione: "19 lug 2026",
     stato: "Rubato", eventi: [...passaggi, ["Segnalazione di furto", "24 nov 2026"]],
   },

@@ -1,0 +1,49 @@
+.sr-public { flex: 1; display:flex; flex-direction:column; }
+.sr-public main { margin:0 auto; width:min(100%,480px); flex:1; padding:24px 20px 10px; }
+.sr-voce, .sr-public small, .sr-pass span {
+  color:var(--muted); font-weight:700; font-size:11px; text-transform:uppercase;
+}
+.sr-public h1 { font-weight:700; font-size:clamp(24px,7.7vw,32px); margin:16px 0 10px; outline:none; }
+.sr-sottotitolo { color:var(--muted); margin-bottom:20px; }
+.sr-pass {
+  display:flex; flex-direction:column; justify-content:space-between;
+  min-height:148px; padding:19px 16px 29px; border-radius:16px;
+  background:var(--graphite); color:white; margin-bottom:22px;
+}
+.sr-pass span { color:var(--lime); }
+.sr-pass strong { font-size:23px; }
+.sr-pass code { font-size:13px; white-space:pre-wrap; color:#d8dad1; }
+.sr-public label { display:block; font-size:13px; color:var(--muted); font-weight:700; margin-top:9px; }
+.sr-public input {
+  display:block; width:100%; min-height:48px; border-radius:9px; margin-top:6px;
+  padding:0 15px; color:var(--graphite); background:white; font-size:16px; font-weight:400;
+}
+.sr-public :is(button,summary):not(:disabled) { cursor:pointer; }
+.sr-public :is(button,summary,a,input):focus-visible { outline:3px solid #4774d6; outline-offset:2px; }
+.sr-public details { font-size:13px; margin:3px 0; color:var(--muted); }
+.sr-public summary { padding:14px 0; }
+.sr-public details button { display:block; min-height:44px; width:100%; text-align:left; border-top:1px solid #d5d8ce; }
+.sr-avanti, .sr-torna {
+  display:flex; align-items:center; gap:12px; padding:12px 17px; width:100%;
+  min-height:49px; border-radius:12px; font-size:15px; font-weight:700; background:var(--lime);
+}
+.sr-avanti::after, .sr-torna::before { font-weight:400; font-size:24px; line-height:1; }
+.sr-avanti::after { content:"›"; margin-left:auto; }
+.sr-torna { margin-top:13px; background:#e6e8df; }
+.sr-torna::before { content:"‹"; }
+.sr-public b { display:inline-block; font-size:12px; padding:7px 16px; border-radius:20px; background:var(--lime); }
+.sr-public b[data-stato="In cessione"] { background:#ffdf9e; }
+.sr-public b[data-stato="Rubato"], .sr-allerta { background:#ffd1ca; }
+.sr-allerta { margin-bottom:16px; padding:14px; border-radius:12px; font-weight:700; }
+.sr-errore { margin-top:10px; color:#952515; font-weight:700; }
+.sr-public dl { margin:10px 0 31px; }
+.sr-public dl div { display:grid; grid-template-columns:44% 1fr; min-height:48px; align-items:center; border-bottom:1px solid #d5d8ce; }
+.sr-public dt { color:var(--muted); font-size:13px; }
+.sr-public dd { font-weight:700; }
+.sr-public ol { margin:56px 0 40px 15px; min-height:355px; }
+.sr-public li { position:relative; padding:0 0 26px 24px; min-height:113px; }
+.sr-public li:not(:last-child)::before { content:""; position:absolute; left:0; top:8px; height:100%; border-left:2px solid #c9cfc1; }
+.sr-public li::after { content:""; position:absolute; left:-5px; top:3px; width:12px; height:12px; background:var(--lime); border-radius:50%; }
+.sr-public h2 { font-size:21px; font-weight:700; margin:10px 0 7px; }
+.sr-public li p, .sr-public footer { color:var(--muted); }
+.sr-public footer { font-size:11px; text-align:center; margin-top:7px; }
