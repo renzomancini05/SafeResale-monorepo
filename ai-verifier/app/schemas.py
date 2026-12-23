@@ -49,6 +49,7 @@ class VerificationReport(CamelModel):
     verdict: Verdetto
     serial_read: str | None
     serial_match: bool
+    model_similarity: float
     scores: dict[str, float]
     decisive_angles: list[str]
     reason: str
@@ -58,7 +59,8 @@ class VerificationReport(CamelModel):
 
 
 class VerifyResponse(CamelModel):
-    """Risposta di POST /verify: il rapporto e la firma del servizio di verifica."""
+    """Risposta di POST /verify: rapporto, firma e mappe delle differenze (JPEG in base64)."""
 
     report: VerificationReport
-    signature: str
+    signature: str | None = None  # arriva con la firma EIP-712
+    heatmaps: dict[str, str] = {}

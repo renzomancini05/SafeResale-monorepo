@@ -7,7 +7,9 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from app.angles import Categoria, angle_ids, get_category
 from app.config import get_settings
 from app.pipeline.quality import controlla
-from app.schemas import HealthResponse, QualityResponse
+from app.pipeline.verify import FotoDaRifare, verifica
+from app.schemas import HealthResponse, QualityResponse, VerifyResponse
+from app.storage import foto_riferimento
 
 app = FastAPI(
     title="SafeResale ai-verifier",
@@ -58,3 +60,55 @@ def quality(
         return controlla(image.file.read())
     except ValueError as errore:
         raise HTTPException(status_code=422, detail=str(errore)) from errore
+
+
+@app.post("/verify", response_model=VerifyResponse)
+def verify(
+    token_id: Annotated[str, Form(alias="tokenId", pattern=r"^0x[0-9a-fA-F]{1,64}$")],
+    offer_nonce: Annotated[int, Form(alias="offerNonce", ge=0)],
+    buyer: Annotated[str, Form(pattern=r"^0x[0-9a-fA-F]{40}$")],
+    category: Annotated[str, Form()],
+    expected_serial: Annotated[str, Form(alias="expectedSerial", min_length=1, max_length=120)],
+    laterale_esterno: Annotated[UploadFile, File()],
+    tallone: Annotated[UploadFile, File()],
+    etichetta_seriale: Annotated[UploadFile, File()],
+    texture_punta: Annotated[UploadFile, File()],
+    cuciture_tallone: Annotated[UploadFile, File()],
+) -> VerifyResponse:
+    """Confronta le foto del compratore con quelle del certificato e dà il verdetto (RS-5.x).
+
+    Le foto ricevute non vengono salvate: si cancellano a fine richiesta, anche in caso di
+    errore (RNF-DAT-05).
+    """
+    ricevute = {
+        "laterale_esterno": laterale_esterno,
+        "tallone": tallone,
+        "etichetta_seriale": etichetta_seriale,
+        "texture_punta": texture_punta,
+        "cuciture_tallone": cuciture_tallone,
+    }
+    try:
+        foto = {nome: ricevute[nome].file.read() for nome in angle_ids(category)}
+        rapporto, heatmap = verifica(
+            foto,
+            foto_riferimento(token_id, list(foto)),
+            token_id=token_id,
+            offer_nonce=offer_nonce,
+            buyer=buyer,
+            category=category,
+            expected_serial=expected_serial,
+        )
+        return VerifyResponse(report=rapporto, heatmaps=heatmap)
+    except KeyError as errore:
+        raise HTTPException(status_code=404, detail=str(errore)) from errore
+    except FileNotFoundError as errore:
+        raise HTTPException(
+            status_code=404, detail="Foto di riferimento non trovate per questo certificato"
+        ) from errore
+    except FotoDaRifare as errore:
+        raise HTTPException(status_code=422, detail=errore.dettagli) from errore
+    except ValueError as errore:
+        raise HTTPException(status_code=422, detail=str(errore)) from errore
+    finally:
+        for file in ricevute.values():
+            file.file.close()  # il file temporaneo sparisce dal disco
