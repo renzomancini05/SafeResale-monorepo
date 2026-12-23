@@ -1,0 +1,99 @@
+.sr-wallet-shell {
+  --lime: #b6ff2e;
+  --graphite: #23262f;
+  --muted: #525953;
+  background: #f5f5ee;
+  color: var(--graphite);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  line-height: 1.25;
+  color-scheme: light;
+}
+.sr-wallet-header {
+  background: var(--graphite);
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 max(21px, calc(50% - 220px));
+  height: 74px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.sr-wallet-header svg { color: var(--lime); margin-top: 4px; }
+.sr-wallet-header span { margin-left: auto; font-size: 11px; color: #d0d3c8; text-transform: uppercase; }
+.sr-wallet-main { width: min(100%, 480px); margin: 0 auto; padding: 24px 20px 6px; }
+.sr-wallet-occhiello, .sr-wallet-campo dt { font-size: 12px; color: var(--muted); font-weight: 700; }
+.sr-wallet-occhiello { text-transform: uppercase; margin-left: 2px; }
+.sr-wallet-main h1 { font-size: 29px; font-weight: 700; line-height: 35px; margin: 16px 0 14px; outline: none; }
+.sr-wallet-info { color: var(--muted); margin: 0 2px 27px; line-height: 18px; }
+.sr-wallet-main button { cursor: pointer; text-align: left; width: 100%; }
+.sr-wallet-main button:focus-visible { outline: 3px solid #375aa4; outline-offset: 3px; }
+.sr-wallet-main button:active { transform: scale(.99); }
+.sr-wallet-lista, .sr-wallet-azioni, .sr-wallet-menu, .sr-wallet-dati, .sr-wallet-eventi { display: grid; gap: 14px; }
+.sr-wallet-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) min(38%,120px) auto;
+  align-items: center;
+  gap: 9px;
+  background: white;
+  min-height: 98px;
+  border-radius: 15px;
+  padding: 12px 14px 14px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.sr-wallet-card strong { display: block; font-size: 22px; color: var(--graphite); margin: 4px 0 5px; }
+.sr-wallet-card small { display: block; font-size: 11px; text-transform: uppercase; font-weight: 700; }
+.sr-wallet-lista li:first-child .sr-wallet-card { background: var(--graphite); color: white; }
+.sr-wallet-lista li:first-child strong { color: white; }
+.sr-wallet-lista li:first-child small { color: var(--lime); }
+.sr-wallet-card b { border-radius: 24px; padding: 7px 12px; background: var(--lime); color: var(--graphite); margin-top: 4px; }
+.sr-wallet-card b[data-stato="In cessione"] { background: #ffdf9e; }
+.sr-wallet-card b[data-stato="Rubato"] { background: #ffd1ca; }
+.sr-wallet-menu { gap: 7px; margin-top: 16px; }
+.sr-wallet-link, .sr-wallet-primaria, .sr-wallet-indietro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #e5e8df;
+  border-radius: 12px;
+  min-height: 45px;
+  padding: 10px 22px 10px 16px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.sr-wallet-link::after, .sr-wallet-primaria::after, .sr-wallet-indietro::after, .sr-wallet-card::after { content: "›"; font-size: 20px; line-height: 1; }
+.sr-wallet-link::after, .sr-wallet-primaria::after, .sr-wallet-indietro::after { font-weight: 400; }
+.sr-wallet-primaria { background: var(--lime); }
+.sr-wallet-dati { gap: 10px; }
+.sr-wallet-campo { background: white; padding: 10px 15px; border-radius: 13px; min-height: 68px; }
+.sr-wallet-campo dd { margin-top: 6px; font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.sr-wallet-azioni { margin-top: 25px; }
+.sr-wallet-azioni p { min-height: 45px; padding: 12px 4px; }
+.sr-wallet-indietro { margin-top: 41px; }
+.sr-wallet-eventi { padding-top: 3px; min-height: 414px; align-content: start; }
+.sr-wallet-main footer { text-align: center; margin-top: 6px; color: var(--muted); font-size: 11px; }
+.sr-wallet-main dialog { margin: auto; padding: 24px; width: min(350px, 90vw); border-radius: 16px; color: inherit; background: white; }
+.sr-wallet-main dialog::backdrop { background: #23262f99; }
+.sr-wallet-main h2 { font-size: 21px; font-weight: 700; }
+.sr-wallet-main dialog p { margin: 16px 0; line-height: 1.5; }
+@media (max-width: 355px) {
+  .sr-wallet-card strong { font-size: 18px; }
+  .sr-wallet-card b { padding-inline: 8px; font-size: 12px; }
+  .sr-wallet-main { padding-inline: 14px; }
+}
+
+/* Navigazione indietro */
+.sr-wallet-indietro {
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.sr-wallet-indietro::after {
+  content: "‹";
+  order: -1;
+}

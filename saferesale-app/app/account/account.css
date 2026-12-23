@@ -1,0 +1,64 @@
+.sr-profilo {
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  padding-inline:8px;
+  color:var(--lime);
+  font-size:14px;
+}
+.sr-auth {
+  margin:0 auto;
+  width:min(480px, 100%);
+  padding:27px 20px max(16px, env(safe-area-inset-bottom));
+  overflow-wrap:anywhere;
+}
+.sr-auth h1 { font-size:clamp(25px,7.5vw,30px); line-height:1.15; font-weight:700; margin:15px 0 10px; }
+.sr-auth p { color:var(--muted); line-height:1.45; }
+.sr-auth aside {
+  margin:16px 0;
+  background:#e5e8df;
+  border-radius:12px;
+  line-height:1.5;
+  padding:9px 10px;
+  font-size:13px;
+}
+.sr-auth aside strong { margin-right:4px; font-weight:700; }
+.sr-auth .sr-alternativa { font-weight:400; }
+.sr-alternativa strong { font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+.sr-auth label { display:block; font-size:13px; font-weight:700; margin:15px 0 6px; color:var(--muted); }
+.sr-auth input {
+  border-radius:10px;
+  padding:12px 14px;
+  background:white;
+  width:100%;
+  min-height:50px;
+  font-size:16px;
+  border:1px solid #e0e3db;
+}
+.sr-auth button { cursor:pointer; }
+.sr-auth button:disabled { cursor:wait; }
+.sr-auth :is(input,button,a):focus-visible, .sr-profilo:focus-visible { outline:3px solid #4774d6; outline-offset:2px; }
+.sr-auth [aria-invalid=true] { border-color:#a9271d; }
+.sr-auth [role=alert] { color:#94241b; font-size:13px; margin-top:5px; }
+.sr-auth [role=status] { padding:12px; }
+.sr-segreto { position:relative; }
+.sr-segreto input { padding-right:92px; }
+.sr-segreto button { position:absolute; right:4px; top:3px; height:44px; padding:0 10px; font-size:13px; font-weight:700; }
+.sr-auth :is(.sr-wallet-link,.sr-wallet-primaria) { width:100%; min-height:49px; margin-top:12px; text-align:left; }
+.sr-auth form .sr-wallet-primaria { margin-top:26px; }
+.sr-ritorno, .sr-esci { display:flex; align-items:center; min-height:46px; gap:10px; font-weight:700; margin:12px 6px; }
+.sr-ritorno::before { content:"‹"; font-size:21px; font-weight:400; }
+.sr-esci { color:#8c241a; }
+.sr-pass-account {
+  display:grid;
+  gap:7px;
+  background:var(--graphite);
+  border-radius:16px;
+  padding:20px;
+  color:white;
+  margin:24px 0;
+}
+.sr-pass-account small { color:var(--lime); font-size:11px; text-transform:uppercase; font-weight:700; }
+.sr-pass-account strong { font-size:19px; margin-bottom:16px; }
+.sr-pass-account code { font-size:14px; }
