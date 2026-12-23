@@ -15,3 +15,4 @@ rembg[cpu]
 rapidocr
 timm
 scikit-image
+pycryptodome

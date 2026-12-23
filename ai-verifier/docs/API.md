@@ -13,7 +13,7 @@ Riferimenti: SRS §3.1.5 (RS-5.x), RS-2.4, RS-2.5, RNF-AFF-02, RNF-ICO-01/02, RN
 | `GET /health` | ✅ disponibile | sapere se il servizio è acceso |
 | `GET /angles/{categoria}` | ✅ disponibile | sapere quali foto scattare e come |
 | `POST /quality` | ✅ disponibile | controllare subito una singola foto |
-| `POST /verify` | in sviluppo (12/12) | verifica completa → rapporto firmato |
+| `POST /verify` | ✅ disponibile, firma in arrivo | verifica completa → rapporto con il verdetto |
 
 ---
 
@@ -58,7 +58,7 @@ Con `ok: true`, `reason` e `action` sono `null`.
 
 **Errori:** `404` se la categoria non esiste, `422` se l'angolazione non è prevista per la categoria o il file non è un'immagine leggibile.
 
-## POST /verify *(in sviluppo)*
+## POST /verify
 
 **Richiesta (multipart):**
 
@@ -71,7 +71,7 @@ Con `ok: true`, `reason` e `action` sono `null`.
 | `expectedSerial` | stringa | numero di serie registrato nel certificato |
 | un file per angolazione | JPEG | campo con lo stesso nome dell'`id` (es. `tallone`) |
 
-Le **foto di riferimento** non vanno inviate: il servizio le legge dallo storage privato tramite `tokenId`.
+Le **foto di riferimento** non vanno inviate: il servizio le legge dallo storage tramite `tokenId`. Finché non c'è MinIO le prende da una cartella locale (`RIFERIMENTI_DIR`), con percorso `{tokenId}/{angolazione}.jpg` e `tokenId` scritto come `0x` + 64 cifre esadecimali minuscole.
 Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
 
 **Risposta:**
@@ -84,21 +84,36 @@ Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
     "verdict": "NON_CONFORME",
     "serialRead": "315122-111",
     "serialMatch": true,
-    "scores": { "laterale_esterno": 312, "tallone": 280, "etichetta_seriale": 190, "texture_punta": 41, "cuciture_tallone": 37 },
+    "modelSimilarity": 0.87,
+    "scores": { "laterale_esterno": 312, "tallone": 280, "texture_punta": 41, "cuciture_tallone": 37 },
     "decisiveAngles": ["texture_punta", "cuciture_tallone"],
-    "reason": "Il seriale coincide, ma i primi piani non corrispondono all'esemplare registrato.",
+    "reason": "I dettagli non corrispondono all'esemplare registrato.",
     "photoHashes": { "laterale_esterno": "0x…", "…": "…" },
     "pipelineVersion": "0.1.0",
     "issuedAt": 1765900000
   },
-  "signature": "0x…"
+  "signature": null,
+  "heatmaps": { "laterale_esterno": "…", "…": "…" }
 }
 ```
+- `serialRead`: il codice trovato sull'etichetta; `null` se non si legge.
+- `modelSimilarity`: somiglianza DINOv2 con il riferimento, da 0 a 1 (stesso modello di scarpa?).
+- `scores`: inlier per angolazione. L'etichetta non c'è, perché si legge con l'OCR.
+- `signature`: `null` finché non è pronta la firma EIP-712.
+- `heatmaps`: JPEG in base64, blu = uguale e rosso = diverso. Spiegano il verdetto, non lo decidono; mancano se le foto non si riescono ad allineare.
 
-**Regole del verdetto** (soglie `T_ACC` e `T_RIF` tarate sul dataset):
-- `CONFORME`: il seriale coincide **e** ogni punteggio è ≥ `T_ACC` (RS-5.6);
-- `NON_CONFORME`: il seriale è diverso **oppure** almeno un punteggio è < `T_RIF` (RS-5.7);
-- `INCERTO`: tutti gli altri casi (RS-5.8).
+**Errori:**
+
+| Codice | Quando |
+|---|---|
+| `404` | categoria inesistente, oppure mancano le foto di riferimento del certificato |
+| `422` con `detail: { angle, reason, action }` | una foto è da rifare: dice quale, perché e cosa fare (RS-5.3) |
+| `422` | campi non validi o file che non è un'immagine |
+
+**Regole del verdetto** (soglie nel file `.env`, provvisorie fino alla taratura):
+- `NON_CONFORME`: il codice letto è diverso, **oppure** il modello non è quello registrato, **oppure** almeno un punteggio è < `T_RIF` (RS-5.7);
+- `CONFORME`: il codice coincide, il modello è riconosciuto **e** ogni punteggio è ≥ `T_ACC` (RS-5.6);
+- `INCERTO`: tutti gli altri casi, compreso il codice illeggibile (RS-5.8).
 
 Il verdetto attesta la **corrispondenza con l'esemplare registrato**, non l'autenticità assoluta (RNF-EST-02).
 

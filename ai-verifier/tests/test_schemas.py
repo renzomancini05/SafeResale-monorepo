@@ -11,6 +11,7 @@ def _rapporto_di_esempio() -> VerificationReport:
         verdict=Verdetto.NON_CONFORME,
         serial_read="315122-111",
         serial_match=True,
+        model_similarity=0.9,
         scores={"texture_punta": 41.0},
         decisive_angles=["texture_punta"],
         reason="Il primo piano della punta non corrisponde.",

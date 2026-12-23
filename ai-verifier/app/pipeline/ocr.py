@@ -37,3 +37,27 @@ def leggi(colore: np.ndarray) -> list[str]:
 def contiene_codice(righe: list[str], codice: str) -> bool:
     """True se il codice atteso compare nel testo letto (spazi e trattini non contano)."""
     return normalizza(codice) in normalizza(" ".join(righe))
+
+
+def codice_letto(righe: list[str], atteso: str) -> str | None:
+    """Il codice trovato sull'etichetta: quello atteso, uno diverso, oppure None se non si legge.
+
+    Un codice è "diverso" solo se ha la stessa forma di quello atteso (es. 6 caratteri, trattino,
+    3 cifre) e almeno 2 caratteri cambiati: un errore di lettura non deve accusare nessuno.
+    """
+    if contiene_codice(righe, atteso):
+        return atteso
+    gruppi = re.findall(r"[A-Z0-9]+", atteso.upper())
+    if len(gruppi) < 2:  # senza separatori la forma non basta a riconoscere un codice
+        return None
+    corpo = r"[\s\-./]+".join(f"([A-Z0-9]{{{len(g)}}})" for g in gruppi)
+    forma = re.compile(rf"(?<![A-Z0-9]){corpo}(?![A-Z0-9])")
+    for riga in righe:
+        for trovato in forma.finditer(riga.upper()):
+            parti = zip(gruppi, trovato.groups(), strict=True)
+            if any(g.isdigit() and not re.search(r"\d", p) for g, p in parti):
+                continue  # sono parole, non un codice
+            coppie = zip(normalizza(trovato[0]), normalizza(atteso), strict=True)
+            if sum(x != y for x, y in coppie) >= 2:
+                return trovato[0]
+    return None
