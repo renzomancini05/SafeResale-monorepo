@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model emittenti {
+  id_utente       String  @id @db.Uuid
+  ragione_sociale String  @db.VarChar(255)
+  partita_iva     String  @unique @db.VarChar(32)
+  approvato       Boolean @default(false)
+  utenti          utenti  @relation(fields: [id_utente], references: [id_utente], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model foto_riferimento {
+  id_foto          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id_certificato   String   @db.VarChar(78)
+  angolazione      String   @db.VarChar(80)
+  hash_immagine    String   @db.Char(66)
+  percorso_storage String
+  data_scatto      DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
+  oggetti          oggetti  @relation(fields: [id_certificato], references: [id_certificato], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([id_certificato, angolazione], map: "uq_foto_angolazione")
+}
+
+model oggetti {
+  id_certificato    String              @id @db.VarChar(78)
+  marca             String              @db.VarChar(120)
+  modello           String              @db.VarChar(120)
+  categoria         String              @db.VarChar(80)
+  numero_di_serie   String              @db.VarChar(120)
+  foto_riferimento  foto_riferimento[]
+  rapporti_verifica rapporti_verifica[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model rapporti_verifica {
+  id_rapporto           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id_certificato        String            @db.VarChar(78)
+  verdetto              verdetto_verifica
+  punteggi              Json
+  numero_di_serie_letto String?           @db.VarChar(120)
+  versione_pipeline     String            @db.VarChar(64)
+  hash_rapporto         String            @db.Char(66)
+  scadenza_firma        DateTime          @db.Timestamptz(6)
+  firma_verificatore    String
+  oggetti               oggetti           @relation(fields: [id_certificato], references: [id_certificato], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model utenti {
+  id_utente        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email            String     @unique @db.VarChar(255)
+  password_hash    String
+  indirizzo_wallet String?    @unique @db.Char(42)
+  emittenti        emittenti?
+}
+
+enum verdetto_verifica {
+  Conforme
+  Incerto
+  NonConforme
+}
