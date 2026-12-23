@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
-from Crypto.Hash import keccak
+from eth_utils import keccak
 
 from app.angles import get_category
 from app.config import get_settings
@@ -40,7 +40,7 @@ class Confronto:
 
 def hash_foto(dati: bytes) -> str:
     """keccak256 dei byte del file, come lo calcola lo smart contract."""
-    return "0x" + keccak.new(digest_bits=256, data=dati).hexdigest()
+    return "0x" + keccak(dati).hex()
 
 
 def controlla_foto(foto: dict[str, bytes]) -> None:
@@ -105,7 +105,7 @@ def verifica(
     letto = ocr.codice_letto(righe, expected_serial)
     uguale = letto is not None and ocr.contiene_codice(righe, expected_serial)
     media = float(np.mean([c.somiglianza for c in confronti.values()]))
-    punteggi = {nome: float(c.punteggio) for nome, c in confronti.items()}
+    punteggi = {nome: c.punteggio for nome, c in confronti.items()}
     esito = decidi(letto, uguale, media, punteggi)
     rapporto = VerificationReport(
         token_id=token_id,

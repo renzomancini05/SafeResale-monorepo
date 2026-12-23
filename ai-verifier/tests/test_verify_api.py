@@ -1,5 +1,6 @@
 """Test di POST /verify: le reti sono sostituite da risultati finti, per provare il resto."""
 
+import json
 from tempfile import SpooledTemporaryFile
 
 import cv2
@@ -61,6 +62,8 @@ def test_rapporto_conforme():
     assert "etichetta_seriale" not in rapporto["scores"]  # si legge, non si confronta
     assert set(rapporto["photoHashes"]) == set(angle_ids("sneaker"))
     assert set(risposta.json()["heatmaps"]) == set(rapporto["scores"])
+    assert json.loads(risposta.json()["reportJson"]) == rapporto  # il testo da conservare
+    assert risposta.json()["expiresAt"] == rapporto["issuedAt"] + 3600
 
 
 def test_una_vista_diversa(monkeypatch):

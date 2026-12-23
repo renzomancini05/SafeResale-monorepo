@@ -8,6 +8,7 @@ from app.angles import Categoria, angle_ids, get_category
 from app.config import get_settings
 from app.pipeline.quality import controlla
 from app.pipeline.verify import FotoDaRifare, verifica
+from app.report import firma, indirizzo_verificatore
 from app.schemas import HealthResponse, QualityResponse, VerifyResponse
 from app.storage import foto_riferimento
 
@@ -26,7 +27,11 @@ def health() -> HealthResponse:
     Serve all'app per avvisare il compratore se il servizio non risponde (RNF-AFF-02)
     e a Docker per controllare che il container sia partito.
     """
-    return HealthResponse(status="ok", pipeline_version=get_settings().pipeline_version)
+    return HealthResponse(
+        status="ok",
+        pipeline_version=get_settings().pipeline_version,
+        verifier_address=indirizzo_verificatore(),
+    )
 
 
 @app.get("/angles/{categoria}", response_model=Categoria)
@@ -98,7 +103,15 @@ def verify(
             category=category,
             expected_serial=expected_serial,
         )
-        return VerifyResponse(report=rapporto, heatmaps=heatmap)
+        firmato = firma(rapporto)
+        return VerifyResponse(
+            report=rapporto,
+            report_json=firmato.testo,
+            report_hash=firmato.hash,
+            expires_at=firmato.scadenza,
+            signature=firmato.firma,
+            heatmaps=heatmap,
+        )
     except KeyError as errore:
         raise HTTPException(status_code=404, detail=str(errore)) from errore
     except FileNotFoundError as errore:
