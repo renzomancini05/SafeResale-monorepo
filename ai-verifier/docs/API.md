@@ -116,7 +116,7 @@ Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
 | `422` con `detail: { angle, reason, action }` | una foto è da rifare: dice quale, perché e cosa fare (RS-5.3) |
 | `422` | campi non validi o file che non è un'immagine |
 
-**Regole del verdetto** (soglie nel file `.env`, provvisorie fino alla taratura):
+**Regole del verdetto** (soglie nel file `.env`, tarate con `eval/calibrate.py`):
 - `NON_CONFORME`: il codice letto è diverso, **oppure** il modello non è quello registrato, **oppure** almeno un punteggio è < `T_RIF` (RS-5.7);
 - `CONFORME`: il codice coincide, il modello è riconosciuto **e** ogni punteggio è ≥ `T_ACC` (RS-5.6);
 - `INCERTO`: tutti gli altri casi, compreso il codice illeggibile (RS-5.8).
