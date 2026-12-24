@@ -13,15 +13,16 @@ Riferimenti: SRS §3.1.5 (RS-5.x), RS-2.4, RS-2.5, RNF-AFF-02, RNF-ICO-01/02, RN
 | `GET /health` | ✅ disponibile | sapere se il servizio è acceso |
 | `GET /angles/{categoria}` | ✅ disponibile | sapere quali foto scattare e come |
 | `POST /quality` | ✅ disponibile | controllare subito una singola foto |
-| `POST /verify` | ✅ disponibile, firma in arrivo | verifica completa → rapporto con il verdetto |
+| `POST /verify` | ✅ disponibile | verifica completa → rapporto firmato |
 
 ---
 
 ## GET /health
 
 ```json
-{ "status": "ok", "pipelineVersion": "0.1.0" }
+{ "status": "ok", "pipelineVersion": "0.1.0", "verifierAddress": "0x…" }
 ```
+- `verifierAddress`: indirizzo pubblico del servizio, da registrare nel contratto come verificatore; `null` se la firma non è configurata.
 - Se non risponde o va in errore, l'app avvisa il compratore che la verifica non è disponibile: può riprovare o procedere senza verifica (RNF-AFF-02).
 
 ## GET /angles/{categoria}
@@ -92,14 +93,19 @@ Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
     "pipelineVersion": "0.1.0",
     "issuedAt": 1765900000
   },
-  "signature": null,
+  "reportJson": "{\"buyer\":\"0x…\",…}",
+  "reportHash": "0x…",
+  "expiresAt": 1765903600,
+  "signature": "0x…",
   "heatmaps": { "laterale_esterno": "…", "…": "…" }
 }
 ```
 - `serialRead`: il codice trovato sull'etichetta; `null` se non si legge.
 - `modelSimilarity`: somiglianza DINOv2 con il riferimento, da 0 a 1 (stesso modello di scarpa?).
 - `scores`: inlier per angolazione. L'etichetta non c'è, perché si legge con l'OCR.
-- `signature`: `null` finché non è pronta la firma EIP-712.
+- `reportJson`: il rapporto come testo, esattamente quello da cui è calcolato `reportHash`. **È questo da salvare**: riscrivendo `report` in un altro linguaggio l'hash potrebbe cambiare.
+- `expiresAt`: scadenza della firma, in secondi (di default 1 ora dopo `issuedAt`).
+- `signature`: firma EIP-712 da passare al contratto; `null` se il servizio non ha la chiave.
 - `heatmaps`: JPEG in base64, blu = uguale e rosso = diverso. Spiegano il verdetto, non lo decidono; mancano se le foto non si riescono ad allineare.
 
 **Errori:**
@@ -123,24 +129,25 @@ Il verdetto attesta la **corrispondenza con l'esemplare registrato**, non l'aute
 
 Il servizio firma il rapporto con la **propria chiave**, che non è accessibile né al backend né all'app (RNF-SIC-07). Il contratto accetta solo rapporti firmati da quell'indirizzo (RNF-SIC-03).
 
+Dominio: `name` = `SafeResale`, `version` = `1`, più `chainId` e `verifyingContract` presi dal file `.env`.
+
 ```
-VerificationReport(
-  uint256 tokenId,
-  uint256 offerNonce,
-  address buyer,
-  uint8   verdict,      // 0 = CONFORME, 1 = INCERTO, 2 = NON_CONFORME (come nel contratto)
-  bytes32 reportHash,   // keccak256 del JSON di "report" in forma canonica
-  uint64  issuedAt
+RapportoVerifica(
+  uint256 idCertificato,  // tokenId
+  uint8   verdetto,       // 0 = CONFORME, 1 = INCERTO, 2 = NON_CONFORME
+  bytes32 hashRapporto,   // reportHash
+  uint256 scadenza        // expiresAt
 )
 ```
-- **JSON canonico:** chiavi in ordine alfabetico, nessuno spazio, UTF-8. Lo stesso rapporto dà sempre lo stesso hash.
-- Legare la firma a **`offerNonce` e `buyer`** impedisce di riusare un vecchio "conforme" su un'altra cessione o con un altro compratore.
+- **`hashRapporto`:** keccak256 di `reportJson` in UTF-8. Il testo ha le chiavi in ordine alfabetico e nessuno spazio.
+- **Nel file `.env`:** `VERIFIER_PRIVATE_KEY` (segreta), `CHAIN_ID` e `CONTRACT_ADDRESS`. O tutte e tre o nessuna.
+- **Limite attuale:** la firma non contiene compratore e numero dell'offerta, quindi fino alla scadenza lo stesso rapporto vale per più cessioni dello stesso certificato. Da aggiungere insieme al contratto.
 
 ## Da concordare
 
 **Con chi sviluppa lo smart contract:**
-1. Dominio EIP-712: `name`, `version`, `chainId`, `verifyingContract`.
-2. Conferma che il contratto controlla `tokenId`, `offerNonce` e `buyer` del rapporto, e accetta solo la firma del servizio di verifica.
+1. Valori di `chainId` e `verifyingContract` dopo la pubblicazione del contratto.
+2. Compratore e numero dell'offerta tra i campi firmati, per non poter riusare un rapporto.
 
 **Con chi sviluppa il backend:**
 3. Indirizzo e credenziali **in sola lettura** dello storage delle foto di riferimento, e schema dei nomi dei file (es. `{tokenId}/{angolazione}.jpg`).

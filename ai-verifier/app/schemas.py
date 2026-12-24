@@ -30,6 +30,7 @@ class HealthResponse(CamelModel):
 
     status: str
     pipeline_version: str
+    verifier_address: str | None = None  # None se la firma non è configurata
 
 
 class QualityResponse(CamelModel):
@@ -50,7 +51,7 @@ class VerificationReport(CamelModel):
     serial_read: str | None
     serial_match: bool
     model_similarity: float
-    scores: dict[str, float]
+    scores: dict[str, int]
     decisive_angles: list[str]
     reason: str
     photo_hashes: dict[str, str]
@@ -59,8 +60,11 @@ class VerificationReport(CamelModel):
 
 
 class VerifyResponse(CamelModel):
-    """Risposta di POST /verify: rapporto, firma e mappe delle differenze (JPEG in base64)."""
+    """Risposta di POST /verify: rapporto firmato e mappe delle differenze (JPEG in base64)."""
 
     report: VerificationReport
-    signature: str | None = None  # arriva con la firma EIP-712
+    report_json: str  # il testo esatto da cui è calcolato report_hash
+    report_hash: str
+    expires_at: int
+    signature: str | None  # None se la firma non è configurata
     heatmaps: dict[str, str] = {}
