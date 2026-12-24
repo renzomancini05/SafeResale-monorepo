@@ -7,7 +7,8 @@ RUN npm ci
 
 COPY . .
 RUN npx hardhat compile
+RUN chmod +x ./entrypoint.sh
 
 EXPOSE 8545
 
-CMD ["npx", "hardhat", "node", "--hostname", "0.0.0.0"]
+CMD ["./entrypoint.sh"]
