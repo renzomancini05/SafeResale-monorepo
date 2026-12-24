@@ -10,7 +10,7 @@ from app.pipeline.quality import controlla
 from app.pipeline.verify import FotoDaRifare, verifica
 from app.report import firma, indirizzo_verificatore
 from app.schemas import HealthResponse, QualityResponse, VerifyResponse
-from app.storage import foto_riferimento
+from app.storage import StorageNonDisponibile, foto_riferimento
 
 app = FastAPI(
     title="SafeResale ai-verifier",
@@ -117,6 +117,10 @@ def verify(
     except FileNotFoundError as errore:
         raise HTTPException(
             status_code=404, detail="Foto di riferimento non trovate per questo certificato"
+        ) from errore
+    except StorageNonDisponibile as errore:
+        raise HTTPException(
+            status_code=503, detail="Archivio delle foto non disponibile"
         ) from errore
     except FotoDaRifare as errore:
         raise HTTPException(status_code=422, detail=errore.dettagli) from errore

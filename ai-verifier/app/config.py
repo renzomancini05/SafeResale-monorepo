@@ -24,7 +24,11 @@ class Settings(BaseSettings):
 
     pipeline_version: str = "0.1.0"
 
-    # Foto di riferimento: una cartella per certificato, finché non c'è MinIO
+    # Foto di riferimento: dallo storage S3, oppure da una cartella se l'endpoint non c'è
+    storage_endpoint: str | None = None
+    storage_access_key: str = ""
+    storage_secret_key: SecretStr = SecretStr("")
+    storage_bucket: str = "foto-riferimento"
     riferimenti_dir: str = "data/riferimenti"
 
     # Firma dei rapporti: senza chiave /verify funziona, ma il contratto non accetta il verdetto
@@ -47,7 +51,9 @@ class Settings(BaseSettings):
     verdetto_globale_acc: float = 0.74  # somiglianza DINOv2
     verdetto_globale_rif: float = 0.67
 
-    @field_validator("verifier_private_key", "chain_id", "contract_address", mode="before")
+    @field_validator(
+        "verifier_private_key", "chain_id", "contract_address", "storage_endpoint", mode="before"
+    )
     @classmethod
     def _vuoto_vuol_dire_assente(cls, valore: object) -> object:
         """Nel file .env una riga come `CHAIN_ID=` vale come non scritta."""

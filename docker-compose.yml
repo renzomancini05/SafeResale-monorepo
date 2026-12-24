@@ -32,7 +32,39 @@ services:
     build: ./ai-verifier
     ports:
       - "8000:8000"
-  
+    environment:
+      STORAGE_ENDPOINT: storage:9000
+      STORAGE_ACCESS_KEY: ${STORAGE_LETTURA_KEY:?STORAGE_LETTURA_KEY missing in .env}
+      STORAGE_SECRET_KEY: ${STORAGE_LETTURA_SECRET:?STORAGE_LETTURA_SECRET missing in .env}
+      VERIFIER_PRIVATE_KEY: ${VERIFIER_PRIVATE_KEY:-}
+      CHAIN_ID: ${CHAIN_ID:-}
+      CONTRACT_ADDRESS: ${CONTRACT_ADDRESS:-}
+    depends_on:
+      storage:
+        condition: service_healthy
+
+  # Foto di riferimento: privato, cifrato e compatibile S3
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    restart: unless-stopped
+    entrypoint: ["sh", "/avvia.sh"]
+    environment:
+      BACKEND_KEY: ${STORAGE_BACKEND_KEY:?STORAGE_BACKEND_KEY missing in .env}
+      BACKEND_SECRET: ${STORAGE_BACKEND_SECRET:?STORAGE_BACKEND_SECRET missing in .env}
+      LETTURA_KEY: ${STORAGE_LETTURA_KEY}
+      LETTURA_SECRET: ${STORAGE_LETTURA_SECRET}
+      WEED_S3_SSE_KEY: ${STORAGE_CIFRATURA:?STORAGE_CIFRATURA missing in .env}
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-9000}:9000"
+    volumes:
+      - saferesale_foto:/data
+      - ./storage/avvia.sh:/avvia.sh:ro
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/pronto"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   db:
     image: postgres:16-alpine
     container_name: saferesale-db
@@ -53,4 +85,5 @@ services:
       retries: 5
 
 volumes:
+  saferesale_foto:
   saferesale_pgdata:

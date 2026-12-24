@@ -50,10 +50,11 @@ CREATE TABLE rapporti_verifica (
     id_rapporto UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     id_certificato VARCHAR(78) NOT NULL REFERENCES oggetti(id_certificato) ON DELETE CASCADE,
     verdetto verdetto_verifica NOT NULL,
-    punteggi JSONB NOT NULL, -- es. {"fronte": 0.94, "etichetta": 0.91}
+    punteggi JSONB NOT NULL, -- inlier, es. {"tallone": 220, "texture_punta": 180}
     numero_di_serie_letto VARCHAR(120),
     versione_pipeline VARCHAR(64) NOT NULL,
     hash_rapporto CHAR(66) NOT NULL, -- bytes32 in formato 0x...
+    rapporto_json TEXT NOT NULL, -- reportJson di /verify, salvato senza riscriverlo: serve a ricalcolare l'hash
     scadenza_firma TIMESTAMPTZ NOT NULL,
     firma_verificatore TEXT NOT NULL,
     CONSTRAINT chk_hash_rapporto CHECK (hash_rapporto ~ '^0x[0-9a-fA-F]{64}$')

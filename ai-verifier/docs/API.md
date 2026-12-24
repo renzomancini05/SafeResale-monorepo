@@ -72,7 +72,7 @@ Con `ok: true`, `reason` e `action` sono `null`.
 | `expectedSerial` | stringa | numero di serie registrato nel certificato |
 | un file per angolazione | JPEG | campo con lo stesso nome dell'`id` (es. `tallone`) |
 
-Le **foto di riferimento** non vanno inviate: il servizio le legge dallo storage tramite `tokenId`. Finché non c'è MinIO le prende da una cartella locale (`RIFERIMENTI_DIR`), con percorso `{tokenId}/{angolazione}.jpg` e `tokenId` scritto come `0x` + 64 cifre esadecimali minuscole.
+Le **foto di riferimento** non vanno inviate: il servizio le legge dallo storage tramite `tokenId` (vedi [Storage](#storage-delle-foto-di-riferimento)).
 Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
 
 **Risposta:**
@@ -115,6 +115,7 @@ Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
 | `404` | categoria inesistente, oppure mancano le foto di riferimento del certificato |
 | `422` con `detail: { angle, reason, action }` | una foto è da rifare: dice quale, perché e cosa fare (RS-5.3) |
 | `422` | campi non validi o file che non è un'immagine |
+| `503` | lo storage delle foto di riferimento non risponde: si può riprovare |
 
 **Regole del verdetto** (soglie nel file `.env`, tarate con `eval/calibrate.py`):
 - `NON_CONFORME`: il codice letto è diverso, **oppure** il modello non è quello registrato, **oppure** almeno un punteggio è < `T_RIF` (RS-5.7);
@@ -143,11 +144,24 @@ RapportoVerifica(
 - **Nel file `.env`:** `VERIFIER_PRIVATE_KEY` (segreta), `CHAIN_ID` e `CONTRACT_ADDRESS`. O tutte e tre o nessuna.
 - **Limite attuale:** la firma non contiene compratore e numero dell'offerta, quindi fino alla scadenza lo stesso rapporto vale per più cessioni dello stesso certificato. Per questo la scadenza è breve.
 
+## Storage delle foto di riferimento
+
+Storage privato, compatibile S3 e cifrato sul disco (servizio `storage` nel `docker-compose.yml`). Il backend scrive le foto all'emissione; questo servizio le legge con un utente che **può solo leggere**.
+
+| | Dentro Docker | Dal proprio PC |
+|---|---|---|
+| Indirizzo | `http://storage:9000` | `http://127.0.0.1:9000` |
+
+- **Bucket:** `foto-riferimento`, creato all'avvio. Regione `us-east-1`, indirizzi *path-style*.
+- **Credenziali del backend:** `STORAGE_BACKEND_KEY` e `STORAGE_BACKEND_SECRET`.
+- **Nome del file:** `{tokenId}/{angolazione}.jpg`, con `tokenId` scritto come `0x` + 64 cifre esadecimali minuscole (zeri iniziali compresi) e l'angolazione uguale all'`id` di `/angles`.
+- **Contenuto:** il file originale, senza ricomprimerlo. L'hash è keccak256 dei suoi byte.
+- **Ordine degli hash nel contratto:** quello di `/angles/sneaker`.
+
 ## Da concordare
 
 **Con chi sviluppa lo smart contract:**
 1. Valori di `chainId` e `verifyingContract` dopo la pubblicazione del contratto.
 
 **Con chi sviluppa il backend:**
-3. Indirizzo e credenziali **in sola lettura** dello storage delle foto di riferimento, e schema dei nomi dei file (es. `{tokenId}/{angolazione}.jpg`).
-4. Indirizzo del servizio dentro Docker (proposta: `http://ai-verifier:8000`).
+2. Indirizzo del servizio dentro Docker (proposta: `http://ai-verifier:8000`).
