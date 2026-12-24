@@ -81,8 +81,8 @@ def test_hash_uguale_solo_a_parita_di_contenuto():
     assert firma(_rapporto()).hash != firma(_rapporto(buyer="0x" + "44" * 20)).hash
 
 
-def test_scadenza_dopo_un_ora():
-    assert firma(_rapporto()).scadenza == 1_800_000_000 + 3600
+def test_scadenza_dopo_15_minuti():
+    assert firma(_rapporto()).scadenza == 1_800_000_000 + 15 * 60
 
 
 def test_senza_chiave_il_rapporto_non_e_firmato(monkeypatch):

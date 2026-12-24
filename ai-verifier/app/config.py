@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     verifier_private_key: SecretStr | None = None
     chain_id: int | None = None
     contract_address: str | None = Field(default=None, pattern=r"^0x[0-9a-fA-F]{40}$")
-    rapporto_durata_secondi: int = 3600
+    rapporto_durata_secondi: int = 900  # 15 minuti: limita il riuso di un rapporto
 
     # Soglie del controllo di qualità, tarate con eval/eval_quality.py
     qualita_nitidezza_min: float = 120.0
