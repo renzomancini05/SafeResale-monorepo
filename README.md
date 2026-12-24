@@ -4,11 +4,11 @@
 ### Per eseguire in fase di sviluppo
 
 ```bash
-docker compose up --profile dev
+docker compose --profile dev up 
 ```
 
 ### Per eseguire in produzione
 
 ```bash
-docker compose up --profile prod
+docker compose --profile prod up 
 ```
