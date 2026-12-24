@@ -41,11 +41,11 @@ class Settings(BaseSettings):
     qualita_neri_max: float = 0.50
     qualita_luminosita_penombra: float = 65.0
 
-    # Soglie del verdetto, provvisorie: scelte su V1-V2, da tarare con eval/calibrate.py
+    # Soglie del verdetto, tarate sulle sessioni V1-V2 con eval/calibrate.py
     verdetto_locale_acc: float = 80.0  # inlier di SuperPoint
-    verdetto_locale_rif: float = 50.0
-    verdetto_globale_acc: float = 0.75  # somiglianza DINOv2
-    verdetto_globale_rif: float = 0.65
+    verdetto_locale_rif: float = 45.0
+    verdetto_globale_acc: float = 0.74  # somiglianza DINOv2
+    verdetto_globale_rif: float = 0.67
 
     @field_validator("verifier_private_key", "chain_id", "contract_address", mode="before")
     @classmethod
