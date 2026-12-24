@@ -95,7 +95,7 @@ Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
   },
   "reportJson": "{\"buyer\":\"0x…\",…}",
   "reportHash": "0x…",
-  "expiresAt": 1765903600,
+  "expiresAt": 1765900900,
   "signature": "0x…",
   "heatmaps": { "laterale_esterno": "…", "…": "…" }
 }
@@ -104,7 +104,7 @@ Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
 - `modelSimilarity`: somiglianza DINOv2 con il riferimento, da 0 a 1 (stesso modello di scarpa?).
 - `scores`: inlier per angolazione. L'etichetta non c'è, perché si legge con l'OCR.
 - `reportJson`: il rapporto come testo, esattamente quello da cui è calcolato `reportHash`. **È questo da salvare**: riscrivendo `report` in un altro linguaggio l'hash potrebbe cambiare.
-- `expiresAt`: scadenza della firma, in secondi (di default 1 ora dopo `issuedAt`).
+- `expiresAt`: scadenza della firma, in secondi (di default 15 minuti dopo `issuedAt`). Se il compratore firma più tardi, la verifica va rifatta.
 - `signature`: firma EIP-712 da passare al contratto; `null` se il servizio non ha la chiave.
 - `heatmaps`: JPEG in base64, blu = uguale e rosso = diverso. Spiegano il verdetto, non lo decidono; mancano se le foto non si riescono ad allineare.
 
@@ -141,13 +141,12 @@ RapportoVerifica(
 ```
 - **`hashRapporto`:** keccak256 di `reportJson` in UTF-8. Il testo ha le chiavi in ordine alfabetico e nessuno spazio.
 - **Nel file `.env`:** `VERIFIER_PRIVATE_KEY` (segreta), `CHAIN_ID` e `CONTRACT_ADDRESS`. O tutte e tre o nessuna.
-- **Limite attuale:** la firma non contiene compratore e numero dell'offerta, quindi fino alla scadenza lo stesso rapporto vale per più cessioni dello stesso certificato. Da aggiungere insieme al contratto.
+- **Limite attuale:** la firma non contiene compratore e numero dell'offerta, quindi fino alla scadenza lo stesso rapporto vale per più cessioni dello stesso certificato. Per questo la scadenza è breve.
 
 ## Da concordare
 
 **Con chi sviluppa lo smart contract:**
 1. Valori di `chainId` e `verifyingContract` dopo la pubblicazione del contratto.
-2. Compratore e numero dell'offerta tra i campi firmati, per non poter riusare un rapporto.
 
 **Con chi sviluppa il backend:**
 3. Indirizzo e credenziali **in sola lettura** dello storage delle foto di riferimento, e schema dei nomi dei file (es. `{tokenId}/{angolazione}.jpg`).

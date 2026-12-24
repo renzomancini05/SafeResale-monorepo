@@ -63,7 +63,7 @@ def test_rapporto_conforme():
     assert set(rapporto["photoHashes"]) == set(angle_ids("sneaker"))
     assert set(risposta.json()["heatmaps"]) == set(rapporto["scores"])
     assert json.loads(risposta.json()["reportJson"]) == rapporto  # il testo da conservare
-    assert risposta.json()["expiresAt"] == rapporto["issuedAt"] + 3600
+    assert risposta.json()["expiresAt"] == rapporto["issuedAt"] + 15 * 60
 
 
 def test_una_vista_diversa(monkeypatch):
