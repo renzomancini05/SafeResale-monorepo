@@ -47,6 +47,7 @@ model rapporti_verifica {
   numero_di_serie_letto String?           @db.VarChar(120)
   versione_pipeline     String            @db.VarChar(64)
   hash_rapporto         String            @db.Char(66)
+  rapporto_json         String
   scadenza_firma        DateTime          @db.Timestamptz(6)
   firma_verificatore    String
   oggetti               oggetti           @relation(fields: [id_certificato], references: [id_certificato], onDelete: Cascade, onUpdate: NoAction)
