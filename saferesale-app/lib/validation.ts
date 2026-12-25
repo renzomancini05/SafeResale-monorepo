@@ -95,3 +95,57 @@ export const richiestaEmittenteSchema = z.object({
     .min(1, 'Partita IVA obbligatoria.')
     .max(32, 'Partita IVA troppo lunga (massimo 32 caratteri).'),
 });
+
+// --- Schemi delle API di consultazione pubblica certificati ---
+
+const TOKEN_ID_HEX_REGEX = /^0x[0-9a-f]{64}$/;
+
+const normalizzaTesto = (val: string) =>
+  val.trim().replace(/\s+/g, ' ').toLowerCase();
+
+const campoRicerca = (nome: string) =>
+  z
+    .string({ message: `Inserisci il campo "${nome}" per cercare.` })
+    .transform(normalizzaTesto)
+    .pipe(
+      z
+        .string()
+        .min(1, `Inserisci il campo "${nome}" per cercare.`)
+        .max(120, `Il campo "${nome}" è troppo lungo (massimo 120 caratteri).`)
+    );
+
+export function validateSearchParams<T extends z.ZodType>(
+  req: Request,
+  schema: T
+): ValidationResult<z.infer<T>> {
+  const url = new URL(req.url);
+  const raw = Object.fromEntries(url.searchParams.entries());
+  const parsed = schema.safeParse(raw);
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? 'Parametri di ricerca non validi.' },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return { ok: true, data: parsed.data };
+}
+
+export const consultaCertificatoQuerySchema = z.object({
+  marca: campoRicerca('marca'),
+  modello: campoRicerca('modello'),
+  numeroDiSerie: campoRicerca('numeroDiSerie'),
+});
+
+export const idCertificatoSchema = z
+  .string({ message: 'Identificativo certificato obbligatorio.' })
+  .trim()
+  .toLowerCase()
+  .regex(
+    TOKEN_ID_HEX_REGEX,
+    'Identificativo certificato non valido (atteso 0x seguito da 64 caratteri esadecimali).'
+  );

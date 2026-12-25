@@ -1,6 +1,7 @@
 services:
   web:
     build: ./saferesale-app
+    container_name: saferesale-app
     profiles: ["prod"]
     ports:
       - "3000:3000"
@@ -13,6 +14,7 @@ services:
 
   web-dev:
     build: ./saferesale-app
+    container_name: saferesale-app
     profiles: ["dev"]
     ports:
       - "3000:3000"
@@ -24,12 +26,17 @@ services:
     environment:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET missing in .env}
       DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public"
+      RPC_URL: http://blockchain:8545
+      CONTRACT_ADDRESS: ${CONTRACT_ADDRESS}
     depends_on:
       db:
+        condition: service_healthy
+      blockchain:
         condition: service_healthy
   
   ai-verifier:
     build: ./ai-verifier
+    container_name: ai-verifier
     ports:
       - "8000:8000"
     environment:
@@ -83,6 +90,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  blockchain:
+    container_name: saferesale-blockchain-node
+    build: ./blockchain
+    ports:
+        - "8545:8545"
+    healthcheck:
+        test: ["CMD", "nc", "-z", "127.0.0.1", "8545"]
+        interval: 5s
+        timeout: 5s
+        retries: 10
 
 volumes:
   saferesale_foto:
