@@ -4,3 +4,4 @@ httpx
 ruff
 pillow
 matplotlib
+scipy

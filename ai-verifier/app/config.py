@@ -47,7 +47,7 @@ class Settings(BaseSettings):
 
     # Soglie del verdetto, tarate sulle sessioni V1-V2 con eval/calibrate.py
     verdetto_locale_acc: float = 80.0  # inlier di SuperPoint
-    verdetto_locale_rif: float = 45.0
+    verdetto_locale_rif: float = 60.0
     verdetto_globale_acc: float = 0.74  # somiglianza DINOv2
     verdetto_globale_rif: float = 0.67
 
