@@ -65,16 +65,15 @@ def test_carica_mette_insieme_i_risultati(tmp_path):
         | {"foto_query": a.format(n), "foto_rif": b.format(n)}
         for n in viste
     ]
-    # nei CSV dei punteggi le due foto possono essere in ordine inverso
-    foto = {"foto_a": b.format("tallone"), "foto_b": a.format("tallone")}
+    nuova, rif = a.format("tallone"), b.format("tallone")
     letture = [
         {"file": a.format(viste[1]), "obj_id": "obj01", "codice": "315122-111", "testo": "US | 7"},
         {"file": b.format(viste[1]), "obj_id": "obj03", "codice": CODICE, "testo": CODICE},
     ]
     dati = {
         "coppie": coppie,
-        "punteggi": [foto | {"punteggio": 40}],
-        "somiglianze": [foto | {"somiglianza": 0.8}],
+        "punteggi": [{"foto_query": nuova, "foto_rif": rif, "punteggio": 40}],
+        "somiglianze": [{"foto_a": rif, "foto_b": nuova, "somiglianza": 0.8}],
         "ocr": letture,
     }
     for nome, righe in dati.items():

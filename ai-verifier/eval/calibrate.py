@@ -4,7 +4,12 @@ Regola fissata prima di guardare i risultati: nessuna gemella CONFORME e nessuna
 NON_CONFORME, con un margine del 10%. Per ogni verifica conta l'angolazione peggiore.
 Le sessioni V3-V4 non si usano: servono per la valutazione finale.
 
+Il punteggio dipende da quale foto si passa per prima: si usano solo quelli calcolati come fa
+il servizio (foto nuova, poi riferimento), cioè sulle coppie di verifica e non su quelle ROC.
+
 Uso (da ai-verifier/), con i CSV già prodotti da score_pairs, eval_global ed eval_ocr:
+    python -m eval.score_pairs --coppie data/coppie/coppie_taratura.csv --metodo superpoint \
+        --senza-sfondo
     python -m eval.calibrate
 """
 
@@ -53,13 +58,11 @@ class Verifica:
 
 def carica(coppie: Path, punteggi: Path, somiglianze: Path, ocr: Path) -> list[Verifica]:
     """Mette insieme, per ogni verifica, i risultati già calcolati delle sue foto."""
-
-    def per_coppia(path: Path, colonna: str) -> dict:
-        righe = leggi_csv(path)
-        return {frozenset((r["foto_a"], r["foto_b"])): float(r[colonna]) for r in righe}
-
-    inlier = per_coppia(punteggi, "punteggio")
-    modello = per_coppia(somiglianze, "somiglianza")
+    inlier = {(r["foto_query"], r["foto_rif"]): float(r["punteggio"]) for r in leggi_csv(punteggi)}
+    modello = {  # la somiglianza DINOv2 non dipende dall'ordine
+        frozenset((r["foto_a"], r["foto_b"])): float(r["somiglianza"])
+        for r in leggi_csv(somiglianze)
+    }
     letture = {r["file"]: r for r in leggi_csv(ocr)}
     codici = {r["obj_id"]: r["codice"] for r in letture.values()}
     verifiche: dict[str, Verifica] = {}
@@ -72,7 +75,7 @@ def carica(coppie: Path, punteggi: Path, somiglianze: Path, ocr: Path) -> list[V
             v.righe_ocr = letture[query]["testo"].split(" | ")
             v.codice = codici[certificato]
         else:
-            v.punteggi[r["angolazione"]] = inlier[frozenset((query, rif))]
+            v.punteggi[r["angolazione"]] = inlier[query, rif]
             v.somiglianze.append(modello[frozenset((query, rif))])
     return list(verifiche.values())
 
@@ -147,7 +150,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Taratura delle soglie del verdetto")
     parser.add_argument("--coppie", type=Path, default=Path("data/coppie/coppie_taratura.csv"))
     parser.add_argument(
-        "--punteggi", type=Path, default=out / "punteggi_superpoint_senza_sfondo_coppie_roc.csv"
+        "--punteggi",
+        type=Path,
+        default=out / "punteggi_superpoint_senza_sfondo_coppie_taratura.csv",
     )
     parser.add_argument(
         "--somiglianze", type=Path, default=out / "somiglianze_dinov2_coppie_roc.csv"

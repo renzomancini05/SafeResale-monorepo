@@ -4,7 +4,8 @@ Le soglie sono quelle del servizio, tarate su V1-V2 con eval/calibrate.py. Ogni 
 l'intervallo di confidenza al 95% (Clopper-Pearson). Nelle ablazioni si cambia un pezzo alla
 volta e si ritarano le soglie su V1-V2, così il confronto è alla pari.
 
-Uso (da ai-verifier/), con i CSV già prodotti da score_pairs, eval_global ed eval_ocr:
+Uso (da ai-verifier/), con i CSV di score_pairs per coppie_taratura e coppie_test, eval_global
+ed eval_ocr:
     python -m eval.evaluate
 """
 
@@ -27,10 +28,10 @@ from eval.common import leggi_csv, scrivi_csv
 from eval.plot_scores import auc
 
 METODI = {
-    "SIFT": "punteggi_sift_coppie_roc.csv",
-    "SIFT senza sfondo": "punteggi_sift_senza_sfondo_coppie_roc.csv",
-    "SuperPoint": "punteggi_superpoint_coppie_roc.csv",
-    "SuperPoint senza sfondo": "punteggi_superpoint_senza_sfondo_coppie_roc.csv",
+    "SIFT": "sift",
+    "SIFT senza sfondo": "sift_senza_sfondo",
+    "SuperPoint": "superpoint",
+    "SuperPoint senza sfondo": "superpoint_senza_sfondo",
 }
 SCELTO = "SuperPoint senza sfondo"
 COLORI = {
@@ -123,7 +124,8 @@ def main() -> None:
     modello, ocr = args.out / "somiglianze_dinov2_coppie_roc.csv", args.out / "ocr_letture.csv"
 
     def verifiche(coppie: Path, metodo: str) -> list[Verifica]:
-        return carica(coppie, args.out / METODI[metodo], modello, ocr)
+        punteggi = args.out / f"punteggi_{METODI[metodo]}_{coppie.stem}.csv"
+        return carica(coppie, punteggi, modello, ocr)
 
     prove = verifiche(test, SCELTO)
     soglie = soglie_configurate()
