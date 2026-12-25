@@ -40,6 +40,7 @@ class Verifica:
     somiglianze: list[float] = field(default_factory=list)
     righe_ocr: list[str] = field(default_factory=list)
     codice: str = ""  # quello registrato nel certificato
+    nome: str = ""
 
     @property
     def peggiore(self) -> float:
@@ -66,6 +67,7 @@ def carica(coppie: Path, punteggi: Path, somiglianze: Path, ocr: Path) -> list[V
         query, rif = r["foto_query"], r["foto_rif"]
         scarpa, certificato = (NOME_FILE.match(Path(f).name)["obj_id"] for f in (query, rif))
         v = verifiche.setdefault(r["verifica"], Verifica(r["tipo"], scarpa, certificato))
+        v.nome = r["verifica"]
         if r["angolazione"] == ETICHETTA:
             v.righe_ocr = letture[query]["testo"].split(" | ")
             v.codice = codici[certificato]
