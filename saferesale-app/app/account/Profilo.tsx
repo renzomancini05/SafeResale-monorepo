@@ -61,6 +61,7 @@ export default function AreaPersonale() {
   const [nota, informa] = useState("");
   if (caricamento) return <main className="sr-auth">Verifica della sessione…</main>;
   if (!profilo) return <Invito />;
+  const sicuro = typeof window !== "undefined" && window.isSecureContext && !!window.crypto?.subtle;
   async function termina() {
     try {
       await api("auth/logout", {});
@@ -73,16 +74,20 @@ export default function AreaPersonale() {
   return <>
     <main className="sr-auth">
       <p className="sr-wallet-occhiello">Area personale</p>
-      {pronto(profilo) ? <>
+      {pronto(profilo) || !sicuro ? <>
         <h1>Account e wallet</h1>
         <section className="sr-pass-account">
           <small>{profilo.emittenteApprovato ? "Emittente approvato" : "Account"}</small>
           <strong>{profilo.email}</strong>
           <small>Indirizzo pubblico</small>
-          <code>{profilo.indirizzoWallet}</code>
+          <code>{profilo.indirizzoWallet ?? "Wallet da configurare"}</code>
         </section>
-        <Link className="sr-wallet-primaria" href="/portafoglio">I miei certificati</Link>
-        {!profilo.emittenteApprovato && <Richiesta key={profilo.idUtente} />}
+        {!sicuro && !profilo.indirizzoWallet && <aside role="status">
+          Puoi consultare il registro. Per creare il wallet, apri SafeResale su localhost dal computer o in HTTPS.
+        </aside>}
+        {profilo.indirizzoWallet && <Link className="sr-wallet-primaria" href="/portafoglio">I miei certificati</Link>}
+        <Link className="sr-wallet-link" href="/registro">Consulta il registro pubblico</Link>
+        {profilo.indirizzoWallet && !profilo.emittenteApprovato && <Richiesta key={profilo.idUtente} />}
       </> : <Configura key={profilo.idUtente + profilo.indirizzoWallet} utente={profilo} />}
       {nota && <p role="alert">{nota}</p>}
       <button className="sr-esci" onClick={termina}>Esci dalla sessione</button>

@@ -49,11 +49,6 @@ export default function Configura({ utente }: { utente: Profilo }) {
     } finally { attendi(false); }
   }
 
-  if (typeof window === "undefined" || !window.isSecureContext || !window.crypto?.subtle) return <>
-    <h1>Connessione sicura richiesta</h1>
-    <p>Per configurare il wallet apri SafeResale tramite HTTPS sul telefono o localhost sul computer.</p>
-  </>;
-
   return <>
     <h1>{recupero ? "Ripristina wallet" : "Crea il tuo wallet"}</h1>
     <p>{recupero ? "Inserisci le 12 parole del wallet associato e scegli il PIN per questo dispositivo."

@@ -2,7 +2,8 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import type { CertificatoPubblico, TipoEventoStorico } from "../../lib/services/consultazionePubblica";
-import { api, messaggio } from "../account/api";
+import { perCodice, perDati } from "./consulta";
+import { messaggio } from "../account/api";
 import Navigazione from "../Navigazione";
 
 const eventi: Record<TipoEventoStorico, string> = {
@@ -49,9 +50,8 @@ export default function Registro() {
     segnala("");
     attendi(true);
     try {
-      const percorso = perId ? "/" + encodeURIComponent(id) : "?" + parametri.toString();
-      const risposta = await api<{ certificato: CertificatoPubblico }>("certificati/pubblico" + percorso);
-      if (numero === richiesta.current) apri(risposta.certificato);
+      const certificato = await (perId ? perCodice(id) : perDati(parametri));
+      if (numero === richiesta.current) apri(certificato);
     } catch (errore) {
       if (numero === richiesta.current) segnala(messaggio(errore));
     } finally {
@@ -67,11 +67,11 @@ export default function Registro() {
       <h1 tabIndex={-1} ref={titolo}>{!bene ? "Cerca un certificato" : storico ? "Storico del bene" : bene.modello ?? "Certificato digitale"}</h1>
       {!bene ? <>
         <p className="sr-sottotitolo">{perId ? "Inserisci il codice del certificato." : "Rispetta maiuscole e minuscole riportate sul bene."}</p>
-        <div className="sr-pass"><span>Passaporto digitale</span><strong>Registro dei beni</strong><code>SAFERESALE / ERC-721</code></div>
+        <div className="sr-pass"><span>Registro pubblico</span><strong>Certificati SafeResale</strong><code>ERC-721 · Consultazione libera</code></div>
         <form key={String(perId)} onSubmit={cerca}>
-          {perId ? <label>ID certificato<input required name="id" placeholder="0x…" autoCapitalize="none" spellCheck={false}/></label>
+          {perId ? <label>ID certificato<input required name="id" placeholder="0x…" autoCorrect="off" autoCapitalize="none" spellCheck={false}/></label>
             : campi.map(([k,label]) => <label key={k}>{label}
-              <input id={k} name={k} required autoCapitalize="none" spellCheck={false} autoComplete="off" />
+              <input id={k} name={k} required autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" />
             </label>)}
           {errore && <p role="alert" className="sr-errore">{errore}</p>}
           <button disabled={attesa} className="sr-avanti">{attesa ? "Ricerca…" : "Cerca nel registro"}</button>
@@ -80,6 +80,7 @@ export default function Registro() {
           </button>
         </form>
       </> : storico ? <>
+        <p className="sr-sottotitolo">{bene.modello ?? "Certificato digitale"} · Dal più recente</p>
         <ol>{bene.cronologia.slice().reverse().map((evento,i) => <li key={i}>
           <small>{data(evento.data)}</small><h2>{eventi[evento.tipo]}</h2>
           {evento.dettaglio && <p>{evento.dettaglio}</p>}
