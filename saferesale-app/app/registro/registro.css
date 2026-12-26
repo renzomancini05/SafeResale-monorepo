@@ -1,5 +1,5 @@
 .sr-public { flex: 1; display:flex; flex-direction:column; }
-.sr-public main { margin:0 auto; width:min(100%,480px); flex:1; padding:24px 20px 10px; }
+.sr-public main { margin:0 auto; width:min(100%,480px); flex:1; padding:24px 20px 28px; }
 .sr-voce, .sr-public small, .sr-pass span {
   color:var(--muted); font-weight:700; font-size:11px; text-transform:uppercase;
 }
@@ -47,3 +47,9 @@
 .sr-public h2 { font-size:21px; font-weight:700; margin:10px 0 7px; }
 .sr-public li p, .sr-public footer { color:var(--muted); }
 .sr-public footer { font-size:11px; text-align:center; margin-top:7px; }
+.sr-public :is(code, dd, strong, h1) { overflow-wrap:anywhere; min-width:0; }
+.sr-public ol { margin-top:28px; min-height:0; }
+.sr-public li { min-height:88px; }
+.sr-public :is(input,button) { min-height:46px; }
+.sr-public form .sr-avanti { margin-top:20px; }
+.sr-public :is(button,input) { scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom, 0px)); }
