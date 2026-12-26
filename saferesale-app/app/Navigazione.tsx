@@ -1,3 +1,5 @@
+"use client";
+import { useRef } from "react";
 import Link from "next/link";
 import "./navigazione.css";
 
@@ -12,7 +14,8 @@ type Props = {
 };
 
 export default function Navigazione({ attiva, tornaInizio }: Props) {
-  return (
+  const offerte = useRef<HTMLDialogElement>(null);
+  return (<>
     <nav className="sr-nav" aria-label="Navigazione principale">
       {sezioni.map(({ id, titolo }) =>
         id === attiva ? (
@@ -23,7 +26,12 @@ export default function Navigazione({ attiva, tornaInizio }: Props) {
           <Link key={id} href={"/" + id}>{titolo}</Link>
         )
       )}
-      <button type="button" disabled title="Prossimamente">Offerte</button>
+      <button type="button" onClick={() => offerte.current?.showModal()} aria-haspopup="dialog">Offerte</button>
     </nav>
-  );
+    <dialog ref={offerte} aria-labelledby="titolo-offerte" className="sr-offerte">
+      <h2 id="titolo-offerte">Offerte ricevute</h2>
+      <p>La consultazione delle offerte non è ancora disponibile.</p>
+      <form method="dialog"><button>Chiudi</button></form>
+    </dialog>
+  </>);
 }

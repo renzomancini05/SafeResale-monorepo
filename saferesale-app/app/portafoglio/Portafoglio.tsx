@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Invito } from "../account/Profilo";
+import AreaPersonale, { pronto } from "../account/Profilo";
 import { useSessione } from "../account/sessione";
 import Navigazione from "../Navigazione";
 import { useRef, useState } from "react";
@@ -13,8 +13,8 @@ function Campo({ label, valore }: { label: string; valore: string }) {
 }
 
 export default function Portafoglio({ certificati }: { certificati: Certificato[] }) {
-  const { profilo } = useSessione();
-  if (!profilo) return <Invito />;
+  const { profilo, caricamento } = useSessione();
+  if (caricamento || !profilo || !pronto(profilo)) return <AreaPersonale />;
   return <Elenco key={profilo.email + (profilo.indirizzoWallet ?? "")}
     emittente={profilo.emittenteApprovato} certificati={profilo.indirizzoWallet ? certificati : []} />;
 }
@@ -47,7 +47,7 @@ function Elenco({ certificati, emittente }: { certificati: Certificato[]; emitte
 
   const numero = certificati.length;
   const conteggio = numero === 0 ? "Nessun bene associato al tuo wallet"
-    : numero === 1 ? "1 bene associato al tuo wallet" : numero + " beni associati al tuo wallet";
+    : numero === 1 ? "1 bene associato al tuo wallet" : numero + " certificati di esempio · dati simulati";
   const etichetta = !bene ? "Area personale" : storico ? "Eventi del certificato"
     : rubato ? "Attenzione · Furto segnalato" : "I miei certificati";
 

@@ -1,119 +1,105 @@
 "use client";
 
-import Navigazione from "../Navigazione";
 import { useRef, useState, type FormEvent } from "react";
-import type { Certificato } from "../portafoglio/demo";
+import type { CertificatoPubblico, TipoEventoStorico } from "../../lib/services/consultazionePubblica";
+import { api, messaggio } from "../account/api";
+import Navigazione from "../Navigazione";
 
-type Bene = Pick<Certificato,
-  "marca" | "modello" | "categoria" | "seriale" | "emittente" | "emissione" | "stato" | "eventi"
->;
-const vuoto = { marca: "", modello: "", seriale: "" };
-const campi = [["marca", "Marca"], ["modello", "Modello"], ["seriale", "Numero di serie"]] as const;
-// Solo per la ricerca sui dati dimostrativi.
-const normalizza = (testo: string) => testo.trim().replace(/\s+/g, " ").toLowerCase();
+const eventi: Record<TipoEventoStorico, string> = {
+  EMISSIONE: "Emissione",
+  CESSIONE_VERIFICATA: "Cessione verificata",
+  CESSIONE_NON_VERIFICATA: "Cessione non verificata",
+  SEGNALAZIONE_FURTO: "Furto segnalato",
+  REVOCA_FURTO: "Segnalazione revocata",
+  ANOMALIA: "Anomalia registrata",
+};
+const data = (iso: string) => new Date(iso).toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short" });
+const campi = [["marca","Marca"], ["modello","Modello"], ["numeroDiSerie","Numero di serie"]] as const;
 
-export default function Registro({ beni }: { beni: Bene[] }) {
-  const [dati, impostaDati] = useState(vuoto);
-  const [bene, seleziona] = useState<Bene | null>(null);
-  const [storico, mostraStorico] = useState(false);
+export default function Registro() {
+  const [perId, cambia] = useState(false);
+  const [bene, seleziona] = useState<CertificatoPubblico | null>(null);
+  const [storico, mostra] = useState(false);
   const [errore, segnala] = useState("");
+  const [attesa, attendi] = useState(false);
   const titolo = useRef<HTMLHeadingElement>(null);
+  const richiesta = useRef(0);
 
-  function apri(scelta: Bene | null, eventi = false) {
+  function apri(scelta: CertificatoPubblico | null, dettagli = false) {
+    richiesta.current++;
+    attendi(false);
     seleziona(scelta);
-    mostraStorico(eventi);
+    mostra(dettagli);
     segnala("");
-    requestAnimationFrame(() => {
-      titolo.current?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
-    });
+    requestAnimationFrame(() => { titolo.current?.focus(); window.scrollTo(0, 0); });
   }
 
-  function cerca(e: FormEvent<HTMLFormElement>) {
+  async function cerca(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const mancante = campi.find(([chiave]) => !dati[chiave].trim());
-    if (mancante) {
-      segnala("Inserisci il campo “" + mancante[1] + "” per cercare.");
-      document.getElementById(mancante[0])?.focus();
+    if (attesa) return;
+    const valori = new FormData(e.currentTarget);
+    const parametri = new URLSearchParams();
+    for (const [k,v] of valori) parametri.set(k, String(v).trim());
+    const id = parametri.get("id") ?? "";
+    if (perId && !/^0x[0-9a-f]{64}$/i.test(id)) {
+      segnala("Inserisci l’ID completo, con 0x e 64 cifre esadecimali.");
       return;
     }
-    const risultato = beni.find(b => campi.every(([k]) => normalizza(b[k]) === normalizza(dati[k])));
-    if (risultato) apri(risultato);
-    else segnala("Certificato non trovato. Questo non dimostra che l’oggetto sia contraffatto. Controlla marca, modello e numero di serie e riprova.");
+    const numero = ++richiesta.current;
+    segnala("");
+    attendi(true);
+    try {
+      const percorso = perId ? "/" + encodeURIComponent(id) : "?" + parametri.toString();
+      const risposta = await api<{ certificato: CertificatoPubblico }>("certificati/pubblico" + percorso);
+      if (numero === richiesta.current) apri(risposta.certificato);
+    } catch (errore) {
+      if (numero === richiesta.current) segnala(messaggio(errore));
+    } finally {
+      if (numero === richiesta.current) attendi(false);
+    }
   }
 
-  function nuovaRicerca() {
-    impostaDati(vuoto);
-    apri(null);
-  }
-
-  return (
-    <div className="sr-public">
-      <main>
-        {bene?.stato === "Rubato" && <p className="sr-allerta" role="alert">
-          Attenzione · Furto segnalato. La cessione è bloccata.
-        </p>}
-        <p className="sr-voce">{!bene ? "Archivio pubblico" : storico ? "Registro pubblico / Provenienza" : "Registro pubblico / Certificato"}</p>
-        <h1 tabIndex={-1} ref={titolo}>{!bene ? "Cerca un certificato" : storico ? "Storico del bene" : bene.modello}</h1>
-        <p className="sr-sottotitolo">{!bene ? "Inserisci i dati riportati sul tuo oggetto." : storico
-          ? bene.modello + " · " + bene.seriale : bene.marca + " · " + bene.categoria}</p>
-
-        {!storico && <div className="sr-pass">
-          <span>{bene ? "Certificato digitale" : "Passaporto digitale"}</span>
-          <strong>{bene?.modello ?? "Registro dei beni"}</strong>
-          <code>{bene ? "S/N  " + bene.seriale : "SAFERESALE  /  ERC-721"}</code>
-        </div>}
-
-        {!bene ? (
-          <form onSubmit={cerca} noValidate>
-            {campi.map(([chiave, label]) => (
-              <label key={chiave}>{label}
-                <input id={chiave} required value={dati[chiave]} autoComplete="off"
-                  placeholder={beni[0]?.[chiave]} spellCheck={false}
-                  onChange={e => { impostaDati({ ...dati, [chiave]: e.target.value }); segnala(""); }} />
-              </label>
-            ))}
-            {errore && <p role="alert" className="sr-errore">{errore}</p>}
-            <details>
-              <summary>Prova i dati di esempio</summary>
-              {beni.map(b => <button key={JSON.stringify([b.marca, b.modello, b.seriale])} type="button" onClick={e => {
-                impostaDati({marca:b.marca, modello:b.modello, seriale:b.seriale});
-                segnala("");
-                e.currentTarget.closest("details")?.removeAttribute("open");
-                document.getElementById("marca")?.focus();
-              }}>{b.modello} · {b.stato}</button>)}
-            </details>
-            <button className="sr-avanti">Cerca nel registro</button>
-          </form>
-        ) : storico ? (
-          <>
-            <ol>
-              {[...bene.eventi].reverse().map(([tipo, data], i) => (
-                <li key={i}><small>{data}</small>
-                  <h2>{tipo.startsWith("Cessione") ? "Passaggio di proprietà" : tipo}</h2>
-                  {tipo.startsWith("Cessione") && <p>{tipo === "Cessione verificata"
-                    ? "Cessione con verifica visiva" : tipo === "Cessione senza verifica" ? "Cessione senza verifica visiva" : tipo}</p>}
-                </li>
-              ))}
-              <li><small>{bene.emissione}</small><h2>Emissione</h2><p>Certificato emesso da {bene.emittente}</p></li>
-            </ol>
-            <button className="sr-torna" onClick={() => apri(bene)}>Torna al certificato</button>
-          </>
-        ) : (
-          <>
-            <b data-stato={bene.stato}>●　{bene.stato}</b>
-            <dl>
-              <div><dt>Ente emittente</dt><dd>{bene.emittente}</dd></div>
-              <div><dt>Emissione</dt><dd>{bene.emissione}</dd></div>
-              <div><dt>Passaggi di proprietà</dt><dd>{bene.eventi.filter(([tipo]) => tipo.startsWith("Cessione")).length}</dd></div>
-            </dl>
-            <button className="sr-avanti" onClick={() => apri(bene, true)}>Consulta lo storico</button>
-            <button className="sr-torna" onClick={nuovaRicerca}>Nuova ricerca</button>
-          </>
-        )}
-        <footer>Dati dimostrativi</footer>
-      </main>
-      <Navigazione attiva="registro" tornaInizio={nuovaRicerca} />
-    </div>
-  );
+  const stato = bene?.stato === "InCessione" ? "In cessione" : bene?.stato;
+  return <div className="sr-public">
+    <main>
+      {stato === "Rubato" && <p className="sr-allerta" role="alert">Furto segnalato. La cessione è bloccata.</p>}
+      <p className="sr-voce">Registro pubblico</p>
+      <h1 tabIndex={-1} ref={titolo}>{!bene ? "Cerca un certificato" : storico ? "Storico del bene" : bene.modello ?? "Certificato digitale"}</h1>
+      {!bene ? <>
+        <p className="sr-sottotitolo">{perId ? "Inserisci il codice del certificato." : "Rispetta maiuscole e minuscole riportate sul bene."}</p>
+        <div className="sr-pass"><span>Passaporto digitale</span><strong>Registro dei beni</strong><code>SAFERESALE / ERC-721</code></div>
+        <form key={String(perId)} onSubmit={cerca}>
+          {perId ? <label>ID certificato<input required name="id" placeholder="0x…" autoCapitalize="none" spellCheck={false}/></label>
+            : campi.map(([k,label]) => <label key={k}>{label}
+              <input id={k} name={k} required autoCapitalize="none" spellCheck={false} autoComplete="off" />
+            </label>)}
+          {errore && <p role="alert" className="sr-errore">{errore}</p>}
+          <button disabled={attesa} className="sr-avanti">{attesa ? "Ricerca…" : "Cerca nel registro"}</button>
+          <button disabled={attesa} className="sr-torna" type="button" onClick={() => { cambia(!perId); segnala(""); }}>
+            {perId ? "Cerca con i dati del bene" : "Cerca per ID certificato"}
+          </button>
+        </form>
+      </> : storico ? <>
+        <ol>{bene.cronologia.slice().reverse().map((evento,i) => <li key={i}>
+          <small>{data(evento.data)}</small><h2>{eventi[evento.tipo]}</h2>
+          {evento.dettaglio && <p>{evento.dettaglio}</p>}
+        </li>)}</ol>
+        {!bene.cronologia.length && <p>Nessun evento disponibile.</p>}
+        <button className="sr-torna" onClick={() => apri(bene)}>Torna al certificato</button>
+      </> : <>
+        <div className="sr-pass"><span>{bene.categoria ?? "Certificato ERC-721"}</span>
+          <strong>{bene.marca ?? "ID certificato"}</strong><code>{bene.idCertificato}</code></div>
+        <b data-stato={stato}>{stato}</b>
+        <dl>
+          <div><dt>Numero di serie</dt><dd>{bene.numeroDiSerie ?? "Non disponibile"}</dd></div>
+          <div><dt>Emittente</dt><dd>{bene.nomeEmittente}</dd></div>
+          <div><dt>Emissione</dt><dd>{data(bene.dataEmissione)}</dd></div>
+          <div><dt>Passaggi di proprietà</dt><dd>{bene.numeroPassaggi}</dd></div>
+        </dl>
+        <button className="sr-avanti" onClick={() => apri(bene,true)}>Consulta lo storico</button>
+        <button className="sr-torna" onClick={() => apri(null)}>Nuova ricerca</button>
+      </>}
+    </main>
+    <Navigazione attiva="registro" tornaInizio={() => apri(null)} />
+  </div>;
 }

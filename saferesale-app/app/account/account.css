@@ -62,3 +62,9 @@
 .sr-pass-account small { color:var(--lime); font-size:11px; text-transform:uppercase; font-weight:700; }
 .sr-pass-account strong { font-size:19px; margin-bottom:16px; }
 .sr-pass-account code { font-size:14px; }
+.sr-auth textarea { width:100%; background:white; padding:12px; font-size:16px; border:1px solid #caced0; border-radius:10px; }
+.sr-parole { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; background:var(--graphite); color:white; padding:18px 12px 18px 42px; border-radius:16px; list-style:decimal; }
+.sr-parole li::marker { color:var(--lime); }
+.sr-pass-account { grid-template-columns:minmax(0,1fr); }
+.sr-auth summary { cursor:pointer; }
+.sr-wallet-shell :is(a,button,summary) { touch-action:manipulation; }

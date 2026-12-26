@@ -47,3 +47,4 @@
 .sr-public h2 { font-size:21px; font-weight:700; margin:10px 0 7px; }
 .sr-public li p, .sr-public footer { color:var(--muted); }
 .sr-public footer { font-size:11px; text-align:center; margin-top:7px; }
+.sr-public :is(code, dd, strong, h1) { overflow-wrap:anywhere; min-width:0; }
