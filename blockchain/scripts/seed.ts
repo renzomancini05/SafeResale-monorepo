@@ -147,10 +147,10 @@ async function main() {
   }
 
   // 1. Certificato ATTIVO (appena emesso, 0 passaggi)
-  const idAttivo = await emetti("Rolex", "Submariner", `SN-${Date.now()}-1`);
+  const idAttivo = await emetti("rolex", "submariner", "sn-00001");
 
   // 2. Certificato CEDUTO con verifica AI "Conforme" (1 passaggio -> utenteA)
-  const idCeduto = await emetti("Omega", "Speedmaster", `SN-${Date.now()}-2`);
+  const idCeduto = await emetti("omega", "speedmaster", "sn-00002");
   await avvia(idCeduto, emittente, utenteA.account.address);
   {
     const scadenza = await scadenzaFutura();
@@ -196,11 +196,11 @@ async function main() {
   }
 
   // 3. Certificato IN CESSIONE (offerta aperta verso utenteB)
-  const idInCessione = await emetti("Hermes", "Birkin", `SN-${Date.now()}-3`);
+  const idInCessione = await emetti("hermes", "birkin", "sn-00003");
   await avvia(idInCessione, emittente, utenteB.account.address);
 
   // 4. Certificato RUBATO (emesso e poi segnalato come rubato)
-  const idRubato = await emetti("Leica", "M11", `SN-${Date.now()}-4`);
+  const idRubato = await emetti("leica", "m11", "sn-00004");
   {
     const scadenza = await scadenzaFutura();
     const nonce = await contract.read.nonceUtente([emittente.account.address]);

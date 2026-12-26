@@ -60,3 +60,67 @@ export async function trovaOggettoPubblicoPerId(
     numeroDiSerie: oggetto.numero_di_serie,
   };
 }
+
+/**
+ * Risolve in batch la ragione sociale per più indirizzi emittente.
+ * Restituisce una Map con chiave indirizzo in lowercase.
+ */
+export async function trovaNomiEmittentiDaWallets(
+  indirizziWallet: string[]
+): Promise<Map<string, string>> {
+  const unici = Array.from(new Set(indirizziWallet.map((a) => a.toLowerCase())));
+  if (unici.length === 0) return new Map();
+
+  const utenti = await prisma.utenti.findMany({
+    where: {
+      OR: unici.map((addr) => ({
+        indirizzo_wallet: { equals: addr, mode: 'insensitive' },
+      })),
+    },
+    select: {
+      indirizzo_wallet: true,
+      emittenti: { select: { ragione_sociale: true } },
+    },
+  });
+
+  const mappa = new Map<string, string>();
+  for (const u of utenti) {
+    if (u.indirizzo_wallet && u.emittenti?.ragione_sociale) {
+      mappa.set(u.indirizzo_wallet.trim().toLowerCase(), u.emittenti.ragione_sociale);
+    }
+  }
+  return mappa;
+}
+
+/**
+ * Recupera in batch i metadati descrittivi degli oggetti (senza foto né dati personali).
+ * Restituisce una Map con chiave idCertificato in hex lowercase.
+ */
+export async function trovaOggettiPubbliciPerIds(
+  idCertificatiHex: string[]
+): Promise<Map<string, MetadatiOggettoPubblico>> {
+  if (idCertificatiHex.length === 0) return new Map();
+
+  const oggetti = await prisma.oggetti.findMany({
+    where: { id_certificato: { in: idCertificatiHex } },
+    select: {
+      id_certificato: true,
+      marca: true,
+      modello: true,
+      categoria: true,
+      numero_di_serie: true,
+    },
+  });
+
+  const mappa = new Map<string, MetadatiOggettoPubblico>();
+  for (const o of oggetti) {
+    mappa.set(o.id_certificato, {
+      idCertificato: o.id_certificato,
+      marca: o.marca,
+      modello: o.modello,
+      categoria: o.categoria,
+      numeroDiSerie: o.numero_di_serie,
+    });
+  }
+  return mappa;
+}

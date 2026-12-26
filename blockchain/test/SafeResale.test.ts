@@ -545,4 +545,66 @@ describe("SafeResale - Tests", async function () {
     assert.equal(anomalie.length, 1);
     assert.equal(anomalie[0].args.tipoAnomalia, ANOMALIA.FurtoDuranteCessione);
   });
+
+  // 6. ENUMERAZIONE CERTIFICATI POSSEDUTI (ERC721Enumerable + tokensOfOwner)
+
+  it("11. Espone IERC721Enumerable e aggiorna tokensOfOwner dopo emissioni e cessioni (incluso ciclo A -> B -> A)", async function () {
+    const { contratto, domain } = await creaAmbiente();
+
+    // interfaceId standard di IERC721Enumerable = 0x780e9d63
+    const supportaEnumerable = await contratto.read.supportsInterface(["0x780e9d63"]);
+    assert.equal(supportaEnumerable, true);
+
+    const id1 = await emettiStandard(contratto, domain, "SN-1101");
+    const id2 = await emettiStandard(contratto, domain, "SN-1102");
+
+    const ordina = (ids: readonly bigint[]) => [...ids].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+    assert.equal(await contratto.read.balanceOf([produttore.account.address]), 2n);
+    assert.deepEqual(
+      ordina(await contratto.read.tokensOfOwner([produttore.account.address])),
+      ordina([id1, id2])
+    );
+    assert.deepEqual(await contratto.read.tokensOfOwner([compratore.account.address]), []);
+
+    // Verifica coerenza anche con tokenOfOwnerByIndex
+    const byIndex0 = await contratto.read.tokenOfOwnerByIndex([produttore.account.address, 0n]);
+    const byIndex1 = await contratto.read.tokenOfOwnerByIndex([produttore.account.address, 1n]);
+    assert.deepEqual(ordina([byIndex0, byIndex1]), ordina([id1, id2]));
+
+    // Cessione id1: produttore -> compratore
+    const scad1 = await fraSecondi(600);
+    const fOff1 = await firmaOfferta(produttore, domain, contratto, id1, compratore.account.address, scad1);
+    await contratto.write.avviaCessione(
+      [id1, compratore.account.address, scad1, fOff1],
+      { account: relayer.account }
+    );
+    const fAcc1 = await firmaAccettazione(compratore, domain, contratto, id1, false, scad1);
+    await contratto.write.completaCessione(
+      [id1, false, VERDETTO.Conforme, zeroHash, 0n, scad1, fAcc1, "0x"],
+      { account: relayer.account }
+    );
+
+    assert.deepEqual(await contratto.read.tokensOfOwner([produttore.account.address]), [id2]);
+    assert.deepEqual(await contratto.read.tokensOfOwner([compratore.account.address]), [id1]);
+
+    // Cessione id1: compratore -> produttore (ciclo A -> B -> A)
+    const scad2 = await fraSecondi(600);
+    const fOff2 = await firmaOfferta(compratore, domain, contratto, id1, produttore.account.address, scad2);
+    await contratto.write.avviaCessione(
+      [id1, produttore.account.address, scad2, fOff2],
+      { account: relayer.account }
+    );
+    const fAcc2 = await firmaAccettazione(produttore, domain, contratto, id1, false, scad2);
+    await contratto.write.completaCessione(
+      [id1, false, VERDETTO.Conforme, zeroHash, 0n, scad2, fAcc2, "0x"],
+      { account: relayer.account }
+    );
+
+    assert.deepEqual(
+      ordina(await contratto.read.tokensOfOwner([produttore.account.address])),
+      ordina([id1, id2])
+    );
+    assert.deepEqual(await contratto.read.tokensOfOwner([compratore.account.address]), []);
+  });
 });

@@ -28,6 +28,7 @@ Riferimento sintetico delle API REST attualmente implementate in `saferesale-app
 | `POST` | `/api/emittenti/richiesta` | Sì | Richiesta ruolo di emittente |
 | `GET` | `/api/certificati/pubblico` | No | Ricerca pubblica certificato per marca, modello e seriale |
 | `GET` | `/api/certificati/pubblico/{idCertificato}` | No | Dettaglio pubblico certificato e cronologia tramite ID |
+| `GET` | `/api/certificati/miei` | Sì | Elenco certificati attualmente posseduti dall'utente |
 
 ---
 
@@ -211,7 +212,7 @@ Cerca un certificato sulla blockchain tramite `marca`, `modello` e `numeroDiSeri
   - `cronologia[].tipo`: `"EMISSIONE" | "CESSIONE_VERIFICATA" | "CESSIONE_NON_VERIFICATA" | "SEGNALAZIONE_FURTO" | "REVOCA_FURTO" | "ANOMALIA"` (`dettaglio` presente solo per `"ANOMALIA"`).
   - `cronologia` è ordinata dal più vecchio al più recente (`blockNumber`, `logIndex`); tutte le date sono ISO-8601 UTC.
   - `marca`, `modello`, `categoria` e `numeroDiSerie` possono essere `null` se non presenti nel database off-chain; se l'emittente non è censito off-chain, `nomeEmittente` vale `"Emittente autorizzato"`.
-- **Errori:** `400` (parametri mancanti o troppo lunghi), `404` (certificato inesistente; l'assenza non dimostra contraffazione), `503` (registro blockchain o DB temporaneamente non disponibili).
+- **Errori:** `400` (parametri mancanti o troppo lunghi), `404` (certificato inesistente; l'assenza non dimostra contraffazione), `503` (registro blockchain temporaneamente non disponibile; se solo il DB è offline risponde `200` con valori di fallback).
 
 ---
 
@@ -222,4 +223,36 @@ Restituisce la stessa struttura di `GET /api/certificati/pubblico` cercando dire
 - **Auth:** No
 - **Path param:** `idCertificato` — stringa esadecimale `0x` seguita da 64 caratteri esadecimali (normalizzata in lowercase, `/^0x[0-9a-f]{64}$/`).
 - **Risposta `200 OK`:** stesso payload `{ "certificato": { ... } }` di `GET /api/certificati/pubblico`.
-- **Errori:** `400` (formato `idCertificato` non valido), `404` (certificato inesistente), `503` (registro blockchain o DB temporaneamente non disponibili).
+- **Errori:** `400` (formato `idCertificato` non valido), `404` (certificato inesistente), `503` (registro blockchain temporaneamente non disponibile; se solo il DB è offline risponde `200` con valori di fallback).
+
+---
+
+## GET `/api/certificati/miei`
+
+Restituisce i certificati attualmente posseduti dal wallet associato all'utente autenticato, letti on-chain tramite `ERC721Enumerable` (`tokensOfOwner`) e arricchiti con i metadati del DB se disponibile. **Non** include la `cronologia` (ottenibile tramite `GET /api/certificati/pubblico/{idCertificato}`). Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì
+- **Query params (opzionali):**
+  - `stato`: `"Attivo" | "InCessione" | "Rubato"`
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "certificati": [
+      {
+        "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+        "marca": "nike",
+        "modello": "air force 1",
+        "categoria": "sneaker",
+        "numeroDiSerie": "315122-111",
+        "nomeEmittente": "Nike Italy S.r.l.",
+        "dataEmissione": "2026-12-23T18:00:00.000Z",
+        "stato": "Attivo",
+        "numeroPassaggi": 1
+      }
+    ]
+  }
+  ```
+  - Se l'utente non possiede certificati, restituisce `{ "certificati": [] }`.
+  - Elenco ordinato per `dataEmissione` decrescente (tie-breaker su `idCertificato`).
+  - Se il DB non risponde durante l'arricchimento, restituisce comunque i dati on-chain (`marca`, `modello`, `categoria`, `numeroDiSerie` a `null`, `nomeEmittente: "Emittente autorizzato"`).
+- **Errori:** `400` (valore di `stato` non valido oppure nessun wallet associato all'account), `401` (sessione assente/scaduta o account non trovato), `500` (errore DB nel recupero dell'account/wallet), `503` (registro blockchain temporaneamente non disponibile).

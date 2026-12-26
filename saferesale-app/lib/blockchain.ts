@@ -13,6 +13,7 @@ export const safeResaleAbi = parseAbi([
   // Letture
   'function calcolaIdCertificato(string marca, string modello, string numeroDiSerie) pure returns (uint256)',
   'function getCertificato(uint256 idCertificato) view returns (address emittente, address proprietarioAttuale, uint256 dataEmissione, uint8 statoEffettivo, uint256 numeroPassaggi, bytes32[] hashFotoRiferimento)',
+  'function tokensOfOwner(address proprietario) view returns (uint256[])',
 
   // Eventi pubblici per ricostruzione cronologia (RS-7.1, RS-7.2, RNF-ISW-03)
   'event CertificatoEmesso(uint256 indexed idCertificato, address indexed emittente, uint256 dataEmissione)',

@@ -40,7 +40,7 @@ export interface CertificatoPubblico {
   cronologia: EventoStoricoPubblico[];
 }
 
-const STATO_MAP: Record<number, StatoCertificato> = {
+export const STATO_MAP: Record<number, StatoCertificato> = {
   0: 'Attivo',
   1: 'InCessione',
   2: 'Rubato',
@@ -56,7 +56,7 @@ type EventoOrdinabile = EventoStoricoPubblico & {
   logIndex: number;
 };
 
-function toIsoDate(unixSeconds: bigint): string {
+export function toIsoDate(unixSeconds: bigint): string {
   return new Date(Number(unixSeconds) * 1000).toISOString();
 }
 
@@ -162,8 +162,20 @@ export async function getCertificatoPubblico(
       fromBlock: deployBlock,
       toBlock: 'latest',
     }),
-    trovaNomeEmittenteDaWallet(emittenteAddr),
-    trovaOggettoPubblicoPerId(idCertificatoHex),
+    trovaNomeEmittenteDaWallet(emittenteAddr).catch((err) => {
+      console.warn(
+        'DB non disponibile per nomeEmittente:',
+        err instanceof Error ? err.message : err
+      );
+      return null;
+    }),
+    trovaOggettoPubblicoPerId(idCertificatoHex).catch((err) => {
+      console.warn(
+        'DB non disponibile per metadati oggetto:',
+        err instanceof Error ? err.message : err
+      );
+      return null;
+    }),
   ]);
 
   const ZERO_BLOCK = BigInt(0);
