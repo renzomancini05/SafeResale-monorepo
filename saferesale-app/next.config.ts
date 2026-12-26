@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  devIndicators: false,
+  allowedDevOrigins: process.env.DEV_HOST ? [process.env.DEV_HOST] : [],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

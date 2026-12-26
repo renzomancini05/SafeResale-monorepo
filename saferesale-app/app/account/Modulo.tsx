@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { invia, type Operazione } from "./anteprima";
+import { accedi, api, messaggio, type Operazione } from "./api";
 import { useSessione } from "./sessione";
 
 type Errori = Partial<Record<"email" | "password" | "conferma" | "richiesta", string>>;
@@ -11,7 +11,7 @@ type Errori = Partial<Record<"email" | "password" | "conferma" | "richiesta", st
 export default function Modulo({ modo }: { modo: Operazione }) {
   const nuovo = modo === "registrazione";
   const router = useRouter();
-  const { aggiorna } = useSessione();
+  const { aggiorna, avviso } = useSessione();
   const [errori, segnala] = useState<Errori>({});
   const [visibile, mostra] = useState(false);
   const [attesa, attendi] = useState(false);
@@ -28,6 +28,8 @@ export default function Modulo({ modo }: { modo: Operazione }) {
       problemi.email = "Inserisci un indirizzo email completo, ad esempio nome@esempio.it.";
     }
     if (!password) problemi.password = "Inserisci la password.";
+    if (nuovo && password.length < 8) problemi.password = "Usa almeno 8 caratteri.";
+    if (nuovo && new TextEncoder().encode(password).length > 72) problemi.password = "La password supera 72 byte. Accorciala.";
     if (nuovo && password !== campo("conferma").value) problemi.conferma = "Le password non coincidono. Ripeti la password.";
     segnala(problemi);
     const primo = Object.keys(problemi)[0];
@@ -36,14 +38,23 @@ export default function Modulo({ modo }: { modo: Operazione }) {
       return;
     }
     attendi(true);
+    let registrato = false;
     try {
-      const profilo = await invia(modo, { email, password });
+      if (nuovo) {
+        await api("auth/register", { email, password });
+        registrato = true;
+      }
+      const profilo = await accedi(email, password);
       form.reset();
       mostra(false);
       aggiorna(profilo);
       router.replace("/account");
-    } catch {
-      segnala({ richiesta: "Operazione non riuscita. Controlla i dati e riprova." });
+    } catch (e) {
+      if (registrato) {
+        form.reset();
+        aggiorna(null, "Account creato. Accesso automatico non riuscito. Accedi qui.");
+        router.replace("/accesso");
+      } else segnala({ richiesta: messaggio(e) });
     } finally {
       attendi(false);
     }
@@ -54,7 +65,7 @@ export default function Modulo({ modo }: { modo: Operazione }) {
       <p className="sr-wallet-occhiello">{nuovo ? "Registrazione" : "Area personale"}</p>
       <h1>{nuovo ? "Crea il tuo account" : "Accedi a SafeResale"}</h1>
       <p>{nuovo ? "Dopo la registrazione potrai configurare il tuo wallet." : "Entra per consultare i tuoi certificati."}</p>
-      <aside><strong>Demo</strong> Usa solo email e password di prova.</aside>
+      {avviso && <aside role="status">{avviso}</aside>}
       <form method="post" onSubmit={invio} noValidate aria-busy={attesa}>
         <label htmlFor="email">Email</label>
         <input id="email" name="email" type="email" required maxLength={255} autoComplete="email"
@@ -63,7 +74,7 @@ export default function Modulo({ modo }: { modo: Operazione }) {
         <label htmlFor="password">Password</label>
         <div className="sr-segreto">
           <input id="password" name="password" type={visibile ? "text" : "password"} required
-            autoComplete={nuovo ? "new-password" : "current-password"} placeholder="Inserisci la password"
+            autoComplete={nuovo ? "new-password" : "current-password"} placeholder={nuovo ? "Almeno 8 caratteri" : "Inserisci la password"}
             aria-invalid={!!errori.password} aria-describedby={errori.password ? "err-password" : undefined} />
           <button type="button" onClick={() => mostra(!visibile)} aria-pressed={visibile}>
             {visibile ? "Nascondi" : "Mostra"}
