@@ -19,6 +19,10 @@ export const safeResaleAbi = parseAbi([
   'function offerteAttive(uint256 idCertificato) view returns (address compratore, uint256 scadenza, bool bloccataPerNonConformita)',
   'function tokensOfOwner(address proprietario) view returns (uint256[])',
   'function nonceUtente(address utente) view returns (uint256)',
+  'function hasRole(bytes32 role, address account) view returns (bool)',
+
+  // Scrittura emissione (RS-2.1..2.8)
+  'function emettiCertificato(uint256 idCertificato, address emittente, bytes32[] hashFotoRiferimento, uint256 scadenzaFirma, bytes firmaEmittente)',
 
   // Scrittura cessione (RS-4.1..4.3, RS-6.4)
   'function avviaCessione(uint256 idCertificato, address compratore, uint256 scadenzaOfferta, bytes firmaVenditore)',
@@ -41,6 +45,8 @@ export const safeResaleAbi = parseAbi([
   'error StatoNonValido()',
   'error CompratoreNonValido()',
   'error ScadenzaNonValida()',
+  'error EmittenteNonAutorizzato()',
+  'error CertificatoGiaEsistente()',
 ]);
 
 const ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/;
