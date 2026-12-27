@@ -3,8 +3,10 @@ import type { Address } from 'viem';
 import {
   formatTokenIdHex,
   getBlockchainConfig,
+  getEffectiveNowSeconds,
   getPublicClient,
   isCertificatoInesistenteError,
+  risolviStatoEffettivo,
   safeResaleAbi,
 } from '@/lib/blockchain';
 import {
@@ -47,20 +49,24 @@ export async function getCertificatiPosseduti(
 
   // 1. Snapshot atomico del blocco per evitare incoerenze tra elenco ID e lettura stati
   const blockNumber = await client.getBlockNumber();
-
-  const tokenIds = await client.readContract({
-    address: contractAddress,
-    abi: safeResaleAbi,
-    functionName: 'tokensOfOwner',
-    args: [wallet],
-    blockNumber,
-  });
+  const [block, tokenIds] = await Promise.all([
+    client.getBlock({ blockNumber }),
+    client.readContract({
+      address: contractAddress,
+      abi: safeResaleAbi,
+      functionName: 'tokensOfOwner',
+      args: [wallet],
+      blockNumber,
+    }),
+  ]);
 
   if (tokenIds.length === 0) {
     return [];
   }
 
-  // 2. Legge lo stato aggiornato on-chain per ciascun token nello stesso blocco
+  const nowSeconds = getEffectiveNowSeconds(block.timestamp);
+
+  // 2. Legge lo stato effettivo on-chain per ciascun token nello stesso blocco
   const letture = await Promise.all(
     tokenIds.map(async (idCertificato) => {
       try {
@@ -71,7 +77,13 @@ export async function getCertificatiPosseduti(
           args: [idCertificato],
           blockNumber,
         });
-        return { idCertificato, dati };
+        const statoEffettivoCode = await risolviStatoEffettivo({
+          idCertificato,
+          statoCode: Number(dati[3]),
+          blockNumber,
+          nowSeconds,
+        });
+        return { idCertificato, dati, statoEffettivoCode };
       } catch (err) {
         if (isCertificatoInesistenteError(err)) return null;
         throw err;
@@ -81,14 +93,16 @@ export async function getCertificatiPosseduti(
 
   const posseduti = letture.flatMap((entry) => {
     if (!entry) return [];
-    const [emittenteAddr, proprietarioAttuale, dataEmissione, statoCode, numeroPassaggi] =
+    const [emittenteAddr, proprietarioAttuale, dataEmissione, , numeroPassaggi] =
       entry.dati;
 
     if (proprietarioAttuale.toLowerCase() !== walletLower) return [];
 
-    const stato = STATO_MAP[Number(statoCode)];
+    const stato = STATO_MAP[entry.statoEffettivoCode];
     if (!stato) {
-      throw new Error(`Stato certificato sconosciuto ricevuto dal contratto: ${statoCode}`);
+      throw new Error(
+        `Stato certificato sconosciuto ricevuto dal contratto: ${entry.statoEffettivoCode}`
+      );
     }
     if (filtroStato && stato !== filtroStato) return [];
 
