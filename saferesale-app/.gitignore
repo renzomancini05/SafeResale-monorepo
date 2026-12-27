@@ -41,7 +41,10 @@ yarn-error.log*
 next-env.d.ts
 
 #agents skills
-.agents
-.claude
-.cursor
-.devin
+/.agents/
+/.claude/
+/.cursor/
+/.devin/
+
+#debug
+/test/

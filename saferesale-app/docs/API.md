@@ -29,6 +29,9 @@ Riferimento sintetico delle API REST attualmente implementate in `saferesale-app
 | `GET` | `/api/certificati/pubblico` | No | Ricerca pubblica certificato per marca, modello e seriale |
 | `GET` | `/api/certificati/pubblico/{idCertificato}` | No | Dettaglio pubblico certificato e cronologia tramite ID |
 | `GET` | `/api/certificati/miei` | Sì | Elenco certificati attualmente posseduti dall'utente |
+| `POST` | `/api/certificati/furto/prepare` | Sì | Prepara il payload EIP-712 `AzioneFurto` da firmare |
+| `POST` | `/api/certificati/furto/segnala` | Sì | Inoltra la segnalazione di furto firmata |
+| `POST` | `/api/certificati/furto/revoca` | Sì | Inoltra la revoca di furto firmata |
 
 ---
 
@@ -256,3 +259,99 @@ Restituisce i certificati attualmente posseduti dal wallet associato all'utente 
   - Elenco ordinato per `dataEmissione` decrescente (tie-breaker su `idCertificato`).
   - Se il DB non risponde durante l'arricchimento, restituisce comunque i dati on-chain (`marca`, `modello`, `categoria`, `numeroDiSerie` a `null`, `nomeEmittente: "Emittente autorizzato"`).
 - **Errori:** `400` (valore di `stato` non valido oppure nessun wallet associato all'account), `401` (sessione assente/scaduta o account non trovato), `500` (errore DB nel recupero dell'account/wallet), `503` (registro blockchain temporaneamente non disponibile).
+
+---
+
+## POST `/api/certificati/furto/prepare`
+
+Verifica titolarità e stato compatibile del certificato e restituisce il payload EIP-712 (`AzioneFurto`) da firmare localmente con il wallet prima di chiamare `/segnala` o `/revoca`. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (proprietario attuale con wallet associato)
+- **Body:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "segnala": true
+  }
+  ```
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "segnala": true,
+    "scadenzaFirma": 1798374000,
+    "typedData": {
+      "domain": {
+        "name": "SafeResale",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x..."
+      },
+      "types": {
+        "AzioneFurto": [
+          { "name": "idCertificato", "type": "uint256" },
+          { "name": "proprietario", "type": "address" },
+          { "name": "segnala", "type": "bool" },
+          { "name": "scadenza", "type": "uint256" },
+          { "name": "nonce", "type": "uint256" }
+        ]
+      },
+      "primaryType": "AzioneFurto",
+      "message": {
+        "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+        "proprietario": "0x...",
+        "segnala": true,
+        "scadenza": "1798374000",
+        "nonce": "0"
+      }
+    }
+  }
+  ```
+  *(Per firmare con `viem`, convertire `idCertificato`, `scadenza` e `nonce` con `BigInt(...)`.)*
+- **Errori:** `400` (JSON malformato, campi non validi o nessun wallet associato), `401` (sessione assente/scaduta), `403` (utente non proprietario), `404` (certificato inesistente), `409` (stato già `Rubato` per `segnala: true`, oppure non `Rubato` per `segnala: false`), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
+
+---
+
+## POST `/api/certificati/furto/segnala`
+
+Verifica scadenza, corrispondenza esplicita `firmatario == utente.indirizzoWallet` (`recoverTypedDataAddress`), simula la transazione e la inoltra tramite relayer a `SafeResale.impostaStatoFurto(..., true, ...)`. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (proprietario attuale con wallet associato)
+- **Prerequisito server:** variabile d'ambiente `RELAYER_PRIVATE_KEY`.
+- **Body:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "scadenzaFirma": 1798374000,
+    "firmaProprietario": "0x...130 caratteri esadecimali..."
+  }
+  ```
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "txHash": "0x...",
+    "esito": "RUBATO",
+    "stato": "Rubato"
+  }
+  ```
+  - Se il certificato è in stato `InCessione` (offerta non scaduta), lo stato resta invariato e viene emessa un'anomalia: `"esito": "ANOMALIA_REGISTRATA"`, `"stato": "InCessione"`.
+- **Errori:** `400` (dati/formato firma non validi o nessun wallet associato), `401` (sessione assente/scaduta), `403` (non proprietario oppure firma non appartenente al wallet dell'utente / nonce variato), `404` (certificato inesistente), `409` (già segnalato come `Rubato`), `422` (firma scaduta, malformata o transazione rifiutata), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
+
+---
+
+## POST `/api/certificati/furto/revoca`
+
+Stesso body, validazioni ed errori di `POST /api/certificati/furto/segnala`, ma inoltra `SafeResale.impostaStatoFurto(..., false, ...)` per revocare una segnalazione di furto attiva (riportando lo stato a `Attivo`).
+
+- **Auth:** Sì (proprietario attuale con wallet associato)
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "txHash": "0x...",
+    "esito": "REVOCATO",
+    "stato": "Attivo"
+  }
+  ```
+- **Errori:** stessi di `/segnala`, con `409` se il certificato non risulta nello stato `Rubato`.

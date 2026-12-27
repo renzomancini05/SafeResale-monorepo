@@ -157,3 +157,28 @@ export const mieiCertificatiQuerySchema = z.object({
     })
     .optional(),
 });
+
+// --- Schemi delle API di segnalazione e revoca furto ---
+
+const SIGNATURE_HEX_REGEX = /^0x[0-9a-f]{130}$/;
+
+export const preparaFurtoSchema = z.object({
+  idCertificato: idCertificatoSchema,
+  segnala: z.boolean({ message: 'Il campo "segnala" deve essere booleano.' }),
+});
+
+export const azioneFurtoSchema = z.object({
+  idCertificato: idCertificatoSchema,
+  scadenzaFirma: z
+    .number({ message: 'Il campo "scadenzaFirma" deve essere un timestamp numerico (secondi).' })
+    .int('Il campo "scadenzaFirma" deve essere un intero.')
+    .positive('Il campo "scadenzaFirma" deve essere positivo.'),
+  firmaProprietario: z
+    .string({ message: 'Firma EIP-712 del proprietario obbligatoria.' })
+    .trim()
+    .toLowerCase()
+    .regex(
+      SIGNATURE_HEX_REGEX,
+      'Formato firma non valido (attesi 65 byte in formato 0x...).'
+    ),
+});
