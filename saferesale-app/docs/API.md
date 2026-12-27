@@ -32,6 +32,9 @@ Riferimento sintetico delle API REST attualmente implementate in `saferesale-app
 | `POST` | `/api/certificati/furto/prepare` | Sì | Prepara il payload EIP-712 `AzioneFurto` da firmare |
 | `POST` | `/api/certificati/furto/segnala` | Sì | Inoltra la segnalazione di furto firmata |
 | `POST` | `/api/certificati/furto/revoca` | Sì | Inoltra la revoca di furto firmata |
+| `POST` | `/api/cessione/offerta/prepare` | Sì | Prepara il payload EIP-712 `OffertaCessione` da firmare |
+| `POST` | `/api/cessione/offerta/invia` | Sì | Inoltra l'avvio di cessione firmato dal venditore |
+| `GET` | `/api/cessione/offerte` | Sì | Elenco offerte di cessione ricevute e non scadute |
 
 ---
 
@@ -355,3 +358,115 @@ Stesso body, validazioni ed errori di `POST /api/certificati/furto/segnala`, ma 
   }
   ```
 - **Errori:** stessi di `/segnala`, con `409` se il certificato non risulta nello stato `Rubato`.
+
+---
+
+## POST `/api/cessione/offerta/prepare`
+
+Verifica titolarità, stato `Attivo`, indirizzo del compratore (valido, non nullo, diverso dal venditore) e `scadenzaOfferta` futura, poi restituisce il payload EIP-712 (`OffertaCessione`) da firmare localmente con il wallet. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (proprietario attuale con wallet associato)
+- **Body:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "compratore": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
+    "scadenzaOfferta": 1798380000
+  }
+  ```
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "compratore": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
+    "scadenzaOfferta": 1798380000,
+    "typedData": {
+      "domain": {
+        "name": "SafeResale",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x..."
+      },
+      "types": {
+        "OffertaCessione": [
+          { "name": "idCertificato", "type": "uint256" },
+          { "name": "venditore", "type": "address" },
+          { "name": "compratore", "type": "address" },
+          { "name": "scadenza", "type": "uint256" },
+          { "name": "nonce", "type": "uint256" }
+        ]
+      },
+      "primaryType": "OffertaCessione",
+      "message": {
+        "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+        "venditore": "0x...",
+        "compratore": "0x...",
+        "scadenza": "1798380000",
+        "nonce": "0"
+      }
+    }
+  }
+  ```
+  *(Per firmare con `viem`, convertire `idCertificato`, `scadenza` e `nonce` con `BigInt(...)`.)*
+- **Errori:** `400` (JSON malformato, indirizzo compratore non valido/nullo/uguale al venditore o nessun wallet associato), `401` (sessione assente/scaduta), `403` (utente non proprietario), `404` (certificato inesistente), `409` (certificato `Rubato` o già `InCessione`), `422` (`scadenzaOfferta` non futura), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
+
+---
+
+## POST `/api/cessione/offerta/invia`
+
+Verifica scadenza, corrispondenza esplicita `firmatario == utente.indirizzoWallet` (`recoverTypedDataAddress`), simula e inoltra tramite relayer `SafeResale.avviaCessione(...)`. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (proprietario attuale con wallet associato)
+- **Prerequisito server:** variabile d'ambiente `RELAYER_PRIVATE_KEY`.
+- **Body:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "compratore": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
+    "scadenzaOfferta": 1798380000,
+    "firmaVenditore": "0x...130 caratteri esadecimali..."
+  }
+  ```
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "txHash": "0x...",
+    "stato": "InCessione",
+    "compratore": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
+    "scadenzaOfferta": 1798380000,
+    "scadenza": "2026-12-27T14:00:00.000Z"
+  }
+  ```
+- **Errori:** `400` (dati/formato firma/compratore non validi o nessun wallet associato), `401` (sessione assente/scaduta), `403` (non proprietario oppure firma non appartenente al wallet dell'utente / nonce variato), `404` (certificato inesistente), `409` (certificato `Rubato` o già `InCessione`), `422` (`scadenzaOfferta` non futura, firma malformata o transazione rifiutata), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
+
+---
+
+## GET `/api/cessione/offerte`
+
+Restituisce le offerte di cessione attive e non scadute indirizzate al wallet dell'utente autenticato, reperite on-chain (`CessioneAvviata` + `offerteAttive` + `getCertificato` sullo stesso `blockNumber`) e arricchite in batch dal DB (con fallback se il DB è offline). Include anche le offerte con `bloccataPerNonConformita: true`. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (utente con wallet associato)
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "offerte": [
+      {
+        "idCertificato": "0x7e93198410f01486721c40db2871d077c5f0a0c534702650970c0e62f60cd4c8",
+        "marca": "hermes",
+        "modello": "birkin",
+        "categoria": "borsa",
+        "numeroDiSerie": "sn-00003",
+        "nomeEmittente": "Hermès",
+        "dataEmissione": "2026-12-27T12:11:35.000Z",
+        "stato": "InCessione",
+        "numeroPassaggi": 0,
+        "scadenza": "2026-12-27T13:11:35.000Z",
+        "bloccataPerNonConformita": false
+      }
+    ]
+  }
+  ```
+  - Ordinate per `scadenza` crescente (tie-breaker su `idCertificato`).
+  - Se il DB è offline durante l'arricchimento, restituisce comunque i dati on-chain (`marca`, `modello`, `categoria`, `numeroDiSerie` a `null`, `nomeEmittente: "Emittente autorizzato"`).
+- **Errori:** `400` (nessun wallet associato), `401` (sessione assente/scaduta), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).

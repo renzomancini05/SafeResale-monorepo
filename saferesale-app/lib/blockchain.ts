@@ -16,14 +16,19 @@ export const safeResaleAbi = parseAbi([
   // Letture
   'function calcolaIdCertificato(string marca, string modello, string numeroDiSerie) pure returns (uint256)',
   'function getCertificato(uint256 idCertificato) view returns (address emittente, address proprietarioAttuale, uint256 dataEmissione, uint8 statoEffettivo, uint256 numeroPassaggi, bytes32[] hashFotoRiferimento)',
+  'function offerteAttive(uint256 idCertificato) view returns (address compratore, uint256 scadenza, bool bloccataPerNonConformita)',
   'function tokensOfOwner(address proprietario) view returns (uint256[])',
   'function nonceUtente(address utente) view returns (uint256)',
+
+  // Scrittura cessione (RS-4.1..4.3, RS-6.4)
+  'function avviaCessione(uint256 idCertificato, address compratore, uint256 scadenzaOfferta, bytes firmaVenditore)',
 
   // Scrittura furto (RS-6.1..6.7, RS-8.1)
   'function impostaStatoFurto(uint256 idCertificato, bool segnala, uint256 scadenzaFirma, bytes firmaProprietario)',
 
   // Eventi pubblici per ricostruzione cronologia (RS-7.1, RS-7.2, RNF-ISW-03)
   'event CertificatoEmesso(uint256 indexed idCertificato, address indexed emittente, uint256 dataEmissione)',
+  'event CessioneAvviata(uint256 indexed idCertificato, address indexed venditore, address indexed compratore, uint256 scadenza)',
   'event CertificatoCeduto(uint256 indexed idCertificato, address indexed venditore, address indexed compratore, bool verificata, uint256 dataCessione)',
   'event FurtoSegnalato(uint256 indexed idCertificato, address indexed proprietario, uint256 dataSegnalazione)',
   'event FurtoRevocato(uint256 indexed idCertificato, address indexed proprietario, uint256 dataRevoca)',
@@ -34,6 +39,8 @@ export const safeResaleAbi = parseAbi([
   'error FirmaScaduta()',
   'error FirmaNonValida()',
   'error StatoNonValido()',
+  'error CompratoreNonValido()',
+  'error ScadenzaNonValida()',
 ]);
 
 const ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/;
@@ -80,6 +87,49 @@ export function getPublicClient() {
 
 export function formatTokenIdHex(id: bigint): Hex {
   return `0x${id.toString(16).padStart(64, '0')}`;
+}
+
+export function getEffectiveNowSeconds(blockTimestamp: bigint): bigint {
+  // Su Hardhat inattivo l'ultimo blocco può restare fermo nel passato finché non si mina una tx.
+  const wallNow = BigInt(Math.floor(Date.now() / 1000));
+  return blockTimestamp > wallNow ? blockTimestamp : wallNow;
+}
+
+/**
+ * Per le letture: se il certificato risulta InCessione (1), controlla anche la scadenza
+ * di offerteAttive rispetto a max(block.timestamp, Date.now() / 1000) per evitare
+ * stati stale su Hardhat inattivo. Nessuna chiamata RPC extra per Attivo/Rubato.
+ */
+export async function risolviStatoEffettivo(params: {
+  idCertificato: bigint;
+  statoCode: number;
+  blockNumber?: bigint;
+  nowSeconds?: bigint;
+}): Promise<number> {
+  if (params.statoCode !== 1) return params.statoCode;
+
+  const client = getPublicClient();
+  const { contractAddress } = getBlockchainConfig();
+
+  const [, scadenza] = await client.readContract({
+    address: contractAddress,
+    abi: safeResaleAbi,
+    functionName: 'offerteAttive',
+    args: [params.idCertificato],
+    ...(params.blockNumber !== undefined ? { blockNumber: params.blockNumber } : {}),
+  });
+
+  const now =
+    params.nowSeconds ??
+    getEffectiveNowSeconds(
+      (
+        await client.getBlock(
+          params.blockNumber !== undefined ? { blockNumber: params.blockNumber } : undefined
+        )
+      ).timestamp
+    );
+
+  return now > scadenza ? 0 : 1;
 }
 
 export function isCertificatoInesistenteError(err: unknown): boolean {

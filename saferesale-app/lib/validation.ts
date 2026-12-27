@@ -182,3 +182,45 @@ export const azioneFurtoSchema = z.object({
       'Formato firma non valido (attesi 65 byte in formato 0x...).'
     ),
 });
+
+// --- Schemi delle API di cessione (avvio offerta) ---
+
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
+
+const compratoreSchema = z
+  .string({ message: 'Indirizzo wallet del compratore obbligatorio.' })
+  .trim()
+  .toLowerCase()
+  .regex(
+    WALLET_LOWERCASE_REGEX,
+    'Formato indirizzo wallet del compratore non valido (atteso 0x seguito da 40 caratteri esadecimali).'
+  )
+  .refine(
+    (addr) => addr !== ZERO_ADDRESS,
+    'Indirizzo wallet del compratore non valido (indirizzo nullo).'
+  );
+
+const scadenzaOffertaSchema = z
+  .number({ message: 'Il campo "scadenzaOfferta" deve essere un timestamp numerico (secondi).' })
+  .int('Il campo "scadenzaOfferta" deve essere un intero.')
+  .positive('Il campo "scadenzaOfferta" deve essere positivo.');
+
+export const preparaCessioneSchema = z.object({
+  idCertificato: idCertificatoSchema,
+  compratore: compratoreSchema,
+  scadenzaOfferta: scadenzaOffertaSchema,
+});
+
+export const avviaCessioneSchema = z.object({
+  idCertificato: idCertificatoSchema,
+  compratore: compratoreSchema,
+  scadenzaOfferta: scadenzaOffertaSchema,
+  firmaVenditore: z
+    .string({ message: 'Firma EIP-712 del venditore obbligatoria.' })
+    .trim()
+    .toLowerCase()
+    .regex(
+      SIGNATURE_HEX_REGEX,
+      'Formato firma non valido (attesi 65 byte in formato 0x...).'
+    ),
+});

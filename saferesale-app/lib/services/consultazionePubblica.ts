@@ -4,6 +4,7 @@ import {
   getBlockchainConfig,
   getPublicClient,
   isCertificatoInesistenteError,
+  risolviStatoEffettivo,
   safeResaleAbi,
 } from '@/lib/blockchain';
 import {
@@ -119,6 +120,7 @@ export async function getCertificatoPubblico(
     furtiSegnalati,
     furtiRevocati,
     anomalie,
+    statoEffettivoCode,
     nomeEmittenteDb,
     oggettoDb,
   ] = await Promise.all([
@@ -161,6 +163,10 @@ export async function getCertificatoPubblico(
       args: { idCertificato },
       fromBlock: deployBlock,
       toBlock: 'latest',
+    }),
+    risolviStatoEffettivo({
+      idCertificato,
+      statoCode: Number(statoCode),
     }),
     trovaNomeEmittenteDaWallet(emittenteAddr).catch((err) => {
       console.warn(
@@ -218,9 +224,9 @@ export async function getCertificatoPubblico(
 
   eventi.sort(compareLogs);
 
-  const stato = STATO_MAP[Number(statoCode)];
+  const stato = STATO_MAP[statoEffettivoCode];
   if (!stato) {
-    throw new Error(`Stato certificato sconosciuto ricevuto dal contratto: ${statoCode}`);
+    throw new Error(`Stato certificato sconosciuto ricevuto dal contratto: ${statoEffettivoCode}`);
   }
 
   return {
