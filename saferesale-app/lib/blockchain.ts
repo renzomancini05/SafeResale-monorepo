@@ -3,17 +3,24 @@ import {
   BaseError,
   ContractFunctionRevertedError,
   createPublicClient,
+  createWalletClient,
+  defineChain,
   http,
   parseAbi,
   type Address,
   type Hex,
 } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
 
 export const safeResaleAbi = parseAbi([
   // Letture
   'function calcolaIdCertificato(string marca, string modello, string numeroDiSerie) pure returns (uint256)',
   'function getCertificato(uint256 idCertificato) view returns (address emittente, address proprietarioAttuale, uint256 dataEmissione, uint8 statoEffettivo, uint256 numeroPassaggi, bytes32[] hashFotoRiferimento)',
   'function tokensOfOwner(address proprietario) view returns (uint256[])',
+  'function nonceUtente(address utente) view returns (uint256)',
+
+  // Scrittura furto (RS-6.1..6.7, RS-8.1)
+  'function impostaStatoFurto(uint256 idCertificato, bool segnala, uint256 scadenzaFirma, bytes firmaProprietario)',
 
   // Eventi pubblici per ricostruzione cronologia (RS-7.1, RS-7.2, RNF-ISW-03)
   'event CertificatoEmesso(uint256 indexed idCertificato, address indexed emittente, uint256 dataEmissione)',
@@ -22,8 +29,11 @@ export const safeResaleAbi = parseAbi([
   'event FurtoRevocato(uint256 indexed idCertificato, address indexed proprietario, uint256 dataRevoca)',
   'event AnomaliaRegistrata(uint256 indexed idCertificato, uint8 tipoAnomalia, bytes32 hashDettagli, uint256 dataRegistrazione)',
 
-  // Errore ERC-721 v5 lanciato da ownerOf() quando il token non esiste
+  // Errori custom (contratto + ERC-721 v5)
   'error ERC721NonexistentToken(uint256 tokenId)',
+  'error FirmaScaduta()',
+  'error FirmaNonValida()',
+  'error StatoNonValido()',
 ]);
 
 const ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/;
@@ -73,10 +83,43 @@ export function formatTokenIdHex(id: bigint): Hex {
 }
 
 export function isCertificatoInesistenteError(err: unknown): boolean {
-  if (!(err instanceof BaseError)) return false;
+  return getContractRevertName(err) === 'ERC721NonexistentToken';
+}
+
+export function getContractRevertName(err: unknown): string | null {
+  if (!(err instanceof BaseError)) return null;
   const revertError = err.walk((e) => e instanceof ContractFunctionRevertedError);
-  return (
-    revertError instanceof ContractFunctionRevertedError &&
-    revertError.data?.errorName === 'ERC721NonexistentToken'
-  );
+  if (!(revertError instanceof ContractFunctionRevertedError)) return null;
+  return revertError.data?.errorName ?? null;
+}
+
+const PRIVATE_KEY_REGEX = /^0x[0-9a-fA-F]{64}$/;
+
+export async function getRelayerWalletClient() {
+  const privateKey = process.env.RELAYER_PRIVATE_KEY;
+  if (!privateKey || !PRIVATE_KEY_REGEX.test(privateKey)) {
+    throw new Error("Variabile d'ambiente RELAYER_PRIVATE_KEY mancante o non valida.");
+  }
+
+  const { rpcUrl } = getBlockchainConfig();
+  const publicClient = getPublicClient();
+  const chainId = await publicClient.getChainId();
+  const account = privateKeyToAccount(privateKey as Hex);
+
+  const chain = defineChain({
+    id: chainId,
+    name: 'SafeResaleChain',
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    rpcUrls: {
+      default: { http: [rpcUrl] },
+    },
+  });
+
+  const walletClient = createWalletClient({
+    account,
+    chain,
+    transport: http(rpcUrl, { timeout: 15_000 }),
+  });
+
+  return { walletClient, publicClient, chainId };
 }
