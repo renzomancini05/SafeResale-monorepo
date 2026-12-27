@@ -149,3 +149,11 @@ export const idCertificatoSchema = z
     TOKEN_ID_HEX_REGEX,
     'Identificativo certificato non valido (atteso 0x seguito da 64 caratteri esadecimali).'
   );
+
+export const mieiCertificatiQuerySchema = z.object({
+  stato: z
+    .enum(['Attivo', 'InCessione', 'Rubato'], {
+      message: 'Stato non valido. Valori ammessi: Attivo, InCessione, Rubato.',
+    })
+    .optional(),
+});

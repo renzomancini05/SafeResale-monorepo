@@ -2,13 +2,14 @@
 pragma solidity ^0.8.34;
 
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Enumerable.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
 import "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 /// @title Registro Certificati SafeResale
 /// @notice Gestisce certificati ERC-721 non trasferibili liberamente per beni usati di valore
-contract SafeResale is ERC721, AccessControl, EIP712 {
+contract SafeResale is ERC721, ERC721Enumerable, AccessControl, EIP712 {
     using ECDSA for bytes32;
 
     /// @notice Ruolo assegnato agli emittenti autorizzati (produttori)
@@ -462,6 +463,18 @@ contract SafeResale is ERC721, AccessControl, EIP712 {
         );
     }
 
+    /// @notice Restituisce gli identificativi dei certificati attualmente posseduti da un indirizzo (RS-7.3)
+    /// @param proprietario Indirizzo pubblico del wallet
+    /// @return Elenco degli idCertificato posseduti
+    function tokensOfOwner(address proprietario) external view returns (uint256[] memory) {
+        uint256 totale = balanceOf(proprietario);
+        uint256[] memory ids = new uint256[](totale);
+        for (uint256 i = 0; i < totale; i++) {
+            ids[i] = tokenOfOwnerByIndex(proprietario, i);
+        }
+        return ids;
+    }
+
     function _sincronizzaScadenza(uint256 idCertificato) internal {
         if (
             _certificati[idCertificato].stato == StatoCertificato.InCessione &&
@@ -473,18 +486,29 @@ contract SafeResale is ERC721, AccessControl, EIP712 {
     }
 
     /// @dev Blocca qualsiasi transferFrom / safeTransferFrom al di fuori della cessione (RNF-ISW-01)
-    function _update(address to, uint256 tokenId, address auth) internal override returns (address) {
+    function _update(address to, uint256 tokenId, address auth)
+        internal
+        override(ERC721, ERC721Enumerable)
+        returns (address)
+    {
         if (!_trasferimentoInternoAutorizzato) revert TrasferimentoDirettoNonConsentito();
         return super._update(to, tokenId, auth);
     }
 
-    /// @notice Verifica il supporto delle interfacce ERC-721 e AccessControl
+    function _increaseBalance(address account, uint128 value)
+        internal
+        override(ERC721, ERC721Enumerable)
+    {
+        super._increaseBalance(account, value);
+    }
+
+    /// @notice Verifica il supporto delle interfacce ERC-721, ERC-721 Enumerable e AccessControl
     /// @param interfaceId Identificativo dell'interfaccia ERC-165
     /// @return True se l'interfaccia e' supportata
     function supportsInterface(bytes4 interfaceId)
         public
         view
-        override(ERC721, AccessControl)
+        override(ERC721, ERC721Enumerable, AccessControl)
         returns (bool)
     {
         return super.supportsInterface(interfaceId);
