@@ -444,7 +444,7 @@ Ripete i controlli di `prepare`, verifica scadenza e corrispondenza `firmatario 
 
 ## POST `/api/cessione/offerta/prepare`
 
-Verifica titolarità, stato `Attivo`, indirizzo del compratore (valido, non nullo, diverso dal venditore) e `scadenzaOfferta` futura, poi restituisce il payload EIP-712 (`OffertaCessione`) da firmare localmente con il wallet. Risposta servita con `Cache-Control: no-store`.
+Verifica titolarità, stato `Attivo`, indirizzo del compratore (valido, non nullo, diverso dal venditore) e `scadenzaOfferta` futura (massimo **7 giorni**), poi restituisce il payload EIP-712 (`OffertaCessione`) da firmare localmente con il wallet. Risposta servita con `Cache-Control: no-store`.
 
 - **Auth:** Sì (proprietario attuale con wallet associato)
 - **Body:**
@@ -489,7 +489,7 @@ Verifica titolarità, stato `Attivo`, indirizzo del compratore (valido, non null
   }
   ```
   *(Per firmare con `viem`, convertire `idCertificato`, `scadenza` e `nonce` con `BigInt(...)`.)*
-- **Errori:** `400` (JSON malformato, indirizzo compratore non valido/nullo/uguale al venditore o nessun wallet associato), `401` (sessione assente/scaduta), `403` (utente non proprietario), `404` (certificato inesistente), `409` (certificato `Rubato` o già `InCessione`), `422` (`scadenzaOfferta` non futura), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
+- **Errori:** `400` (JSON malformato, indirizzo compratore non valido/nullo/uguale al venditore o nessun wallet associato), `401` (sessione assente/scaduta), `403` (utente non proprietario), `404` (certificato inesistente), `409` (certificato `Rubato` o già `InCessione`), `422` (`scadenzaOfferta` non futura o oltre 7 giorni), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
 
 ---
 
@@ -519,7 +519,7 @@ Verifica scadenza, corrispondenza esplicita `firmatario == utente.indirizzoWalle
     "scadenza": "2026-12-27T14:00:00.000Z"
   }
   ```
-- **Errori:** `400` (dati/formato firma/compratore non validi o nessun wallet associato), `401` (sessione assente/scaduta), `403` (non proprietario oppure firma non appartenente al wallet dell'utente / nonce variato), `404` (certificato inesistente), `409` (certificato `Rubato` o già `InCessione`), `422` (`scadenzaOfferta` non futura, firma malformata o transazione rifiutata), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
+- **Errori:** `400` (dati/formato firma/compratore non validi o nessun wallet associato), `401` (sessione assente/scaduta), `403` (non proprietario oppure firma non appartenente al wallet dell'utente / nonce variato), `404` (certificato inesistente), `409` (certificato `Rubato` o già `InCessione`), `422` (`scadenzaOfferta` non futura o oltre 7 giorni, firma malformata o transazione rifiutata), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
 
 ---
 

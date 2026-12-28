@@ -18,6 +18,9 @@ contract SafeResale is ERC721, ERC721Enumerable, AccessControl, EIP712 {
     /// @notice Ruolo assegnato all'indirizzo di firma del servizio di verifica AI
     bytes32 public constant RUOLO_VERIFICATORE = keccak256("RUOLO_VERIFICATORE");
 
+    /// @notice Durata massima consentita per un'offerta di cessione
+    uint256 public constant MAX_DURATA_OFFERTA = 7 days;
+
     enum StatoCertificato {
         Attivo,
         InCessione,
@@ -207,7 +210,10 @@ contract SafeResale is ERC721, ERC721Enumerable, AccessControl, EIP712 {
         bytes calldata firmaVenditore
     ) external {
         if (compratore == address(0)) revert CompratoreNonValido();
-        if (block.timestamp >= scadenzaOfferta) revert ScadenzaNonValida();
+        if (
+            scadenzaOfferta <= block.timestamp ||
+            scadenzaOfferta > block.timestamp + MAX_DURATA_OFFERTA
+        ) revert ScadenzaNonValida();
 
         address proprietario = ownerOf(idCertificato);
         if (compratore == proprietario) revert CompratoreNonValido();

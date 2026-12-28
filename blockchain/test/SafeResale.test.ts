@@ -607,4 +607,23 @@ describe("SafeResale - Tests", async function () {
     );
     assert.deepEqual(await contratto.read.tokensOfOwner([compratore.account.address]), []);
   });
+
+  it("12. Rifiuta avviaCessione con scadenza oltre 7 giorni (ScadenzaNonValida)", async function () {
+    const { contratto, domain } = await creaAmbiente();
+    const id = await emettiStandard(contratto, domain, "SN-1200");
+
+    const scadTroppoLunga = await fraSecondi(7 * 24 * 60 * 60 + 60);
+    const fVenditore = await firmaOfferta(
+      produttore, domain, contratto, id, compratore.account.address, scadTroppoLunga
+    );
+
+    await viem.assertions.revertWithCustomError(
+      contratto.write.avviaCessione(
+        [id, compratore.account.address, scadTroppoLunga, fVenditore],
+        { account: relayer.account }
+      ),
+      contratto,
+      "ScadenzaNonValida"
+    );
+  });
 });
