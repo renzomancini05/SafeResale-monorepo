@@ -27,6 +27,8 @@ import {
   type StatoCertificato,
 } from '@/lib/services/consultazionePubblica';
 
+const MAX_DURATA_OFFERTA_SECONDI = BigInt(7 * 24 * 60 * 60); // 7 giorni
+
 const OFFERTA_CESSIONE_TYPES = {
   OffertaCessione: [
     { name: 'idCertificato', type: 'uint256' },
@@ -99,6 +101,21 @@ function buildDomain(chainId: number, verifyingContract: Address) {
     chainId,
     verifyingContract,
   };
+}
+
+function validaScadenzaOfferta(scadenza: bigint, nowSeconds: bigint) {
+  if (scadenza <= nowSeconds) {
+    throw new ErroreCessione(
+      422,
+      "La data di scadenza dell'offerta deve essere futura."
+    );
+  }
+  if (scadenza > nowSeconds + MAX_DURATA_OFFERTA_SECONDI) {
+    throw new ErroreCessione(
+      422,
+      "La durata massima dell'offerta è di 7 giorni. Scegli una scadenza più vicina."
+    );
+  }
 }
 
 function validaCompratore(walletLower: string, compratoreLower: string) {
@@ -220,12 +237,7 @@ export async function preparaAvvioCessione(params: {
   ]);
 
   const nowSeconds = getEffectiveNowSeconds(block.timestamp);
-  if (BigInt(params.scadenzaOfferta) <= nowSeconds) {
-    throw new ErroreCessione(
-      422,
-      "La data di scadenza dell'offerta deve essere futura."
-    );
-  }
+  validaScadenzaOfferta(BigInt(params.scadenzaOfferta), nowSeconds);
 
   const idCanonical = formatTokenIdHex(idCertificato);
 
@@ -279,12 +291,7 @@ export async function avviaCessione(params: {
   ]);
 
   const nowSeconds = getEffectiveNowSeconds(block.timestamp);
-  if (scadenzaBigInt <= nowSeconds) {
-    throw new ErroreCessione(
-      422,
-      "La data di scadenza dell'offerta deve essere futura."
-    );
-  }
+  validaScadenzaOfferta(scadenzaBigInt, nowSeconds);
 
   // Verifica esplicita: firmatario == utente.indirizzoWallet
   let firmatario: Address;
