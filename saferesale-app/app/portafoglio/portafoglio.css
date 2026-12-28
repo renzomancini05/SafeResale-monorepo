@@ -11,7 +11,14 @@
   line-height: 1.25;
   color-scheme: light;
 }
+.sr-wallet-shell :is(input,textarea,select,button,a,summary) {
+  scroll-margin-block: 84px calc(84px + env(safe-area-inset-bottom, 0px));
+}
 .sr-wallet-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex-shrink: 0;
   background: var(--graphite);
   color: white;
   display: flex;
@@ -97,3 +104,15 @@
   content: "‹";
   order: -1;
 }
+.sr-filtri { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+.sr-filtri label { margin:0; }
+.sr-filtri select { min-height:44px; padding:0 12px; border-radius:10px; font-size:16px; background:white; }
+.sr-auth .sr-wallet-card { width:100%; text-align:left; scroll-margin-bottom:100px; }
+.sr-auth .sr-wallet-card b { text-align:center; }
+.sr-furto { width:100%; min-height:48px; margin-top:14px; border:1px solid #a93c35; border-radius:12px; color:#92251d; font-weight:700; }
+.sr-nota-furto { margin:16px 0; color:var(--muted); }
+.sr-firma { width:min(390px,92vw); margin:auto; padding:22px; background:#f5f5ee; color:var(--graphite); border-radius:18px; line-height:1.45; }
+.sr-firma::backdrop { background:#151922a8; }
+.sr-firma code, .sr-esito code { display:block; font-size:12px; margin:12px 0; overflow-wrap:anywhere; }
+.sr-firma button:disabled { opacity:.65; }
+.sr-auth .sr-esito { border-left:4px solid #59830d; }

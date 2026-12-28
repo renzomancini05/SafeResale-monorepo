@@ -4,7 +4,7 @@ import { api, corrente, ErroreApi, messaggio, type Profilo } from "./api";
 import { useSessione } from "./sessione";
 import { conserva, crea } from "./wallet";
 
-export default function Configura({ utente }: { utente: Profilo }) {
+export default function Configura({ utente, occupato, uscita }: { utente: Profilo; occupato: (v: boolean) => void; uscita: boolean }) {
   const { aggiorna } = useSessione();
   const recupero = !!utente.indirizzoWallet;
   const [frase, scrivi] = useState("");
@@ -20,12 +20,13 @@ export default function Configura({ utente }: { utente: Profilo }) {
   }
 
   async function salva() {
-    if (attesa) return;
+    if (attesa || uscita) return;
     const parole = (recupero ? frase : conferma).trim().toLowerCase().replace(/\s+/g, " ");
     if (parole.split(" ").length !== 12 || (!recupero && parole !== frase))
       return segnala("Controlla le 12 parole e il loro ordine.");
     if (!/^\d{6}$/.test(pin)) return segnala("Scegli un PIN di 6 cifre.");
     if (pin !== ripeti) return segnala("I PIN non coincidono.");
+    occupato(true);
     attendi(true);
     segnala("");
     try {
@@ -46,7 +47,7 @@ export default function Configura({ utente }: { utente: Profilo }) {
       else if (e instanceof ErroreApi && e.stato === 409) segnala(e.message + " Ricarica il profilo.");
       else if (e instanceof ErroreApi || e instanceof TypeError) segnala(messaggio(e));
       else segnala("Controlla le parole e verifica che il browser consenta il salvataggio locale.");
-    } finally { attendi(false); }
+    } finally { occupato(false); attendi(false); }
   }
 
   return <>
@@ -68,7 +69,7 @@ export default function Configura({ utente }: { utente: Profilo }) {
       <label htmlFor="ripeti">Conferma PIN</label>
       <input id="ripeti" type="password" inputMode="numeric" autoComplete="off" maxLength={6}
         value={ripeti} onChange={e => ripetiPin(e.target.value)} disabled={attesa} />
-      <button className="sr-wallet-primaria" disabled={attesa} onClick={salva}>
+      <button className="sr-wallet-primaria" disabled={attesa || uscita} onClick={salva}>
         {attesa ? "Salvataggio…" : recupero ? "Ripristina wallet" : "Associa wallet"}
       </button>
     </>}

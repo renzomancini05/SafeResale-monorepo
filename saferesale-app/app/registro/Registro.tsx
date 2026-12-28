@@ -17,9 +17,11 @@ const eventi: Record<TipoEventoStorico, string> = {
 const data = (iso: string) => new Date(iso).toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short" });
 const campi = [["marca","Marca"], ["modello","Modello"], ["numeroDiSerie","Numero di serie"]] as const;
 
-export default function Registro() {
-  const [perId, cambia] = useState(false);
-  const [bene, seleziona] = useState<CertificatoPubblico | null>(null);
+type Props = { azioni?: React.ReactNode; iniziale?: CertificatoPubblico; torna?: () => void };
+
+export default function Registro({ iniziale, torna, azioni }: Props) {
+  const [metodo, impostaMetodo] = useState<"dati" | "id">("dati");
+  const [bene, seleziona] = useState<CertificatoPubblico | null>(iniziale ?? null);
   const [storico, mostra] = useState(false);
   const [errore, segnala] = useState("");
   const [attesa, attendi] = useState(false);
@@ -41,6 +43,8 @@ export default function Registro() {
     const valori = new FormData(e.currentTarget);
     const parametri = new URLSearchParams();
     for (const [k,v] of valori) parametri.set(k, String(v).trim());
+    const perId = parametri.has("id");
+    impostaMetodo(perId ? "id" : "dati");
     const id = parametri.get("id") ?? "";
     if (perId && !/^0x[0-9a-f]{64}$/i.test(id)) {
       segnala("Inserisci l’ID completo, con 0x e 64 cifre esadecimali.");
@@ -66,17 +70,26 @@ export default function Registro() {
       <p className="sr-voce">Registro pubblico</p>
       <h1 tabIndex={-1} ref={titolo}>{!bene ? "Cerca un certificato" : storico ? "Storico del bene" : bene.modello ?? "Certificato digitale"}</h1>
       {!bene ? <>
-        <p className="sr-sottotitolo">{perId ? "Inserisci il codice del certificato." : "Rispetta maiuscole e minuscole riportate sul bene."}</p>
-        <div className="sr-pass"><span>Registro pubblico</span><strong>Certificati SafeResale</strong><code>ERC-721 · Consultazione libera</code></div>
-        <form key={String(perId)} onSubmit={cerca}>
-          {perId ? <label>ID certificato<input required name="id" placeholder="0x…" autoCorrect="off" autoCapitalize="none" spellCheck={false}/></label>
-            : campi.map(([k,label]) => <label key={k}>{label}
+        <p className="sr-sottotitolo">Usa i dati del bene oppure l’ID del certificato.</p>
+        <form className="sr-ricerca" aria-label="Ricerca per dati del bene" onSubmit={cerca}>
+          <div className="sr-dati-bene">
+            {campi.map(([k,label]) => <label key={k}>{label}
               <input id={k} name={k} required autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" />
             </label>)}
-          {errore && <p role="alert" className="sr-errore">{errore}</p>}
-          <button disabled={attesa} className="sr-avanti">{attesa ? "Ricerca…" : "Cerca nel registro"}</button>
-          <button disabled={attesa} className="sr-torna" type="button" onClick={() => { cambia(!perId); segnala(""); }}>
-            {perId ? "Cerca con i dati del bene" : "Cerca per ID certificato"}
+          </div>
+          {metodo === "dati" && errore && <p role="alert" className="sr-errore">{errore}</p>}
+          <button type="submit" disabled={attesa} className="sr-cerca">
+            <Lente />{attesa && metodo === "dati" ? "Ricerca…" : "Cerca nel registro"}
+          </button>
+        </form>
+        <div className="sr-oppure">oppure</div>
+        <form className="sr-ricerca" aria-label="Ricerca per ID certificato" onSubmit={cerca}>
+          <label>ID certificato
+            <input required name="id" placeholder="0x…" autoCorrect="off" autoCapitalize="none" spellCheck={false} autoComplete="off" />
+          </label>
+          {metodo === "id" && errore && <p role="alert" className="sr-errore">{errore}</p>}
+          <button type="submit" disabled={attesa} className="sr-cerca sr-cerca-id">
+            <Lente />{attesa && metodo === "id" ? "Ricerca…" : "Cerca nel registro"}
           </button>
         </form>
       </> : storico ? <>
@@ -98,9 +111,18 @@ export default function Registro() {
           <div><dt>Passaggi di proprietà</dt><dd>{bene.numeroPassaggi}</dd></div>
         </dl>
         <button className="sr-avanti" onClick={() => apri(bene,true)}>Consulta lo storico</button>
-        <button className="sr-torna" onClick={() => apri(null)}>Nuova ricerca</button>
+        {azioni}
+        <button className="sr-torna" onClick={torna ?? (() => apri(null))}>{torna ? "Torna al portafoglio" : "Nuova ricerca"}</button>
       </>}
     </main>
-    <Navigazione attiva="registro" tornaInizio={() => apri(null)} />
+    <Navigazione attiva={torna ? "portafoglio" : "registro"} tornaInizio={torna ?? (() => apri(null))} />
   </div>;
+}
+
+function Lente() {
+  return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
+    <circle cx="10.5" cy="10.5" r="7" />
+    <path d="m16 16 5 5" />
+  </svg>;
 }

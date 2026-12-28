@@ -13,9 +13,8 @@ import Fotocamera from "./Fotocamera";
 type Vista = "ricevi" | "cedi" | "foto";
 
 export default function Offerte() {
-  const { profilo, caricamento } = useSessione();
-  if (caricamento) return <main className="sr-auth">Verifica della sessione…</main>;
-  if (!profilo) return <Invito />;
+  const { profilo } = useSessione();
+  if (!profilo) return <Invito attiva="offerte" />;
   return <Pannello key={profilo.idUtente} wallet={profilo.indirizzoWallet} />;
 }
 

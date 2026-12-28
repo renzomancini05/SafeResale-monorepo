@@ -33,10 +33,14 @@ export function SessioneUtente({ children }: { children: ReactNode }) {
         if (!attivo || richiesta !== versione.current) return;
         if (e instanceof ErroreApi && e.stato === 401) {
           if (profilo || caricamento) aggiorna(null, profilo ? "Sessione scaduta. Accedi di nuovo." : "");
-        } else if (caricamento) aggiorna(null, messaggio(e));
+        } else if (caricamento) aggiorna(null, "Impossibile verificare la sessione. " + messaggio(e));
       }
     }
-    if (caricamento) void verifica();
+    // Durante il primo controllo il ritorno alla scheda non deve riavviare l’attesa.
+    if (caricamento) {
+      void verifica();
+      return () => { attivo = false; };
+    }
     const timer = setInterval(() => { if (!document.hidden && profilo) void verifica(); }, 60000);
     window.addEventListener("focus", verifica);
     return () => {
@@ -55,8 +59,7 @@ export function useSessione() {
 }
 
 export function CollegamentoAccount() {
-  const { profilo, caricamento } = useSessione();
-  if (caricamento) return null;
+  const { profilo } = useSessione();
   return <Link href={profilo ? "/account" : "/accesso"} className="sr-profilo">
     {profilo ? "Account" : "Accedi"}
   </Link>;

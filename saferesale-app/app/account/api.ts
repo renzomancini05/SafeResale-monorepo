@@ -15,17 +15,25 @@ export function messaggio(e: unknown) {
 }
 
 export async function api<T>(url: string, dati?: object): Promise<T> {
-  const risposta = await fetch("/api/" + url, {
-    method: dati ? "POST" : "GET",
-    credentials: "same-origin", cache: "no-store",
-    headers: dati ? { "Content-Type": "application/json" } : {},
-    body: dati ? JSON.stringify(dati) : undefined,
-  });
-  const json = await risposta.json().catch(() => null);
-  if (!risposta.ok || !json) {
-    throw new ErroreApi(risposta.status, json?.error || "Risposta inattesa. Riprova.");
+  const controller = new AbortController();
+  const limite = url === "auth/me" ? 8000 : url.startsWith("certificati/furto/") ? 90000 : 30000;
+  const timer = setTimeout(() => controller.abort(), limite);
+  try {
+    const risposta = await fetch("/api/" + url, {
+      signal: controller.signal,
+      method: dati ? "POST" : "GET",
+      credentials: "same-origin", cache: "no-store",
+      headers: dati ? { "Content-Type": "application/json" } : {},
+      body: dati ? JSON.stringify(dati) : undefined,
+    });
+    const json = await risposta.json().catch(() => null);
+    if (!risposta.ok || !json) {
+      throw new ErroreApi(risposta.status, json?.error || "Risposta inattesa. Riprova.");
+    }
+    return json;
+  } finally {
+    clearTimeout(timer);
   }
-  return json;
 }
 
 export async function corrente() {
