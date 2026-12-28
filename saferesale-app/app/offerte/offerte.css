@@ -1,8 +1,5 @@
 .sr-scambi { line-height:1.45; }
 .sr-scambi h2 { font-size:21px; font-weight:700; margin:16px 0 6px; }
-.sr-scelta { display:flex; background:#e5e8df; border-radius:14px; padding:4px; margin:18px 0 22px; }
-.sr-scelta button { flex:1 1 auto; min-height:44px; padding:0 6px; border-radius:11px; font-size:13px; font-weight:700; }
-.sr-scelta [aria-pressed=true] { background:var(--graphite); color:var(--lime); }
 .sr-scambi dt { margin-top:12px; color:var(--muted); font-size:13px; }
 .sr-scambi dd { font-weight:700; }
 .sr-scambi label.sr-check { display:flex; align-items:center; gap:12px; min-height:48px; color:var(--graphite); font-size:15px; }
@@ -16,7 +13,17 @@
 .sr-mirino :is(video,canvas) { position:absolute; width:100%; height:100%; object-fit:contain; }
 .sr-mirino [hidden] { display:none; }
 .sr-mirino::after { content:""; position:absolute; inset:12px; border-radius:10px; border:1px solid #ffffff60; pointer-events:none; }
-.sr-modalita { display:flex; gap:10px; margin-bottom:16px; }
-.sr-modalita button { flex:1; min-height:44px; font-size:14px; font-weight:700; border:1px solid #c9cfc1; border-radius:12px; }
-.sr-modalita [aria-pressed=true] { background:var(--lime); border-color:var(--lime); }
 .sr-mirino + [role=alert] { margin-top:12px; }
+.sr-offerta {
+  width:100%; display:grid; gap:6px; margin:14px 0; padding:18px;
+  background:var(--graphite); color:white; text-align:left; border-radius:16px;
+  overflow-wrap:anywhere; grid-template-columns:minmax(0,1fr);
+}
+.sr-offerta small { text-transform:uppercase; color:var(--lime); font-weight:700; }
+.sr-offerta strong { font-size:21px; }
+.sr-rifai { width:100%; min-height:46px; display:flex; align-items:center;
+  justify-content:space-between; gap:10px; text-align:left; border-bottom:1px solid #c9cfc1; }
+.sr-scambi code { display:block; font-size:13px; overflow-wrap:anywhere; margin:8px 0; }
+.sr-scambi details { margin-top:12px; }
+.sr-scambi details img { width:100%; height:auto; border-radius:10px; }
+.sr-scambi summary { min-height:44px; cursor:pointer; font-weight:700; }

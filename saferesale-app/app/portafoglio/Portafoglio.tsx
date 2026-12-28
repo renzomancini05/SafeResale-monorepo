@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Cedi from "../offerte/Cedi";
+import type {RisultatoAvvioCessione} from "../../lib/services/cessioni";
 import Furto from "./Furto";
 import type { RisultatoAzioneFurto } from "../../lib/services/furto";
 import Link from "next/link";
@@ -23,8 +25,8 @@ export default function Portafoglio({ contratto }: { contratto: string }) {
 const stati = { Attivo: "Attivo", InCessione: "In cessione", Rubato: "Rubato" };
 
 function Elenco({ email, wallet, contratto }: { contratto: string; email: string; wallet: string }) {
-  const { aggiorna } = useSessione();
-  const [esito, conferma] = useState<RisultatoAzioneFurto | null>(null);
+  const { aggiorna, profilo } = useSessione();
+  const [esito, conferma] = useState<RisultatoAzioneFurto | RisultatoAvvioCessione | null>(null);
   const [lista, imposta] = useState<CertificatoPosseduto[] | null>(null);
   const [filtro, filtra] = useState("");
   const [errore, segnala] = useState("");
@@ -76,11 +78,14 @@ function Elenco({ email, wallet, contratto }: { contratto: string; email: string
   }
 
   if (dettaglio) return <Registro iniziale={dettaglio} torna={aggiornaLista}
-    azioni={<Furto contratto={contratto} bene={dettaglio} completata={risposta => {
+    azioni={<>
+      {dettaglio.stato==="Attivo" && <Cedi idCertificato={dettaglio.idCertificato} contratto={contratto}
+        fatto={r=>{conferma(r);filtra("");aggiornaLista();}}/>}
+      <Furto contratto={contratto} bene={dettaglio} completata={risposta => {
       conferma(risposta);
       filtra("");
       aggiornaLista();
-    }} />} />;
+    }} /></>} />;
   const visibili = lista?.filter(c => !filtro || c.stato === filtro);
   return <>
     <main className="sr-auth">
@@ -92,10 +97,11 @@ function Elenco({ email, wallet, contratto }: { contratto: string; email: string
         <code>{wallet}</code>
       </section>
       {esito && <aside role="status" className="sr-esito">
-        <strong>{esito.esito === "RUBATO" ? "Furto segnalato." : esito.esito === "REVOCATO"
+        <strong>{"compratore" in esito ? "Offerta inviata. Il certificato è in cessione." : esito.esito === "RUBATO" ? "Furto segnalato." : esito.esito === "REVOCATO"
           ? "Segnalazione revocata." : "Anomalia registrata. La cessione resta aperta."}</strong>
         <details><summary>Transazione blockchain</summary><code>{esito.txHash}</code></details>
       </aside>}
+      {profilo?.emittenteApprovato && <Link className="sr-wallet-primaria" href="/emissione">Emetti un certificato</Link>}
       {!lista && !errore && <p role="status">Caricamento dei certificati…</p>}
       {lista?.length === 0 && <aside>Questo wallet non possiede ancora certificati.</aside>}
       {lista && lista.length > 0 && <>

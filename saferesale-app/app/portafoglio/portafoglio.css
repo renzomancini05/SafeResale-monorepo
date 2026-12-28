@@ -116,3 +116,13 @@
 .sr-firma code, .sr-esito code { display:block; font-size:12px; margin:12px 0; overflow-wrap:anywhere; }
 .sr-firma button:disabled { opacity:.65; }
 .sr-auth .sr-esito { border-left:4px solid #59830d; }
+.sr-conferma { border:1px solid #c9cfc1; border-radius:16px; padding:16px; margin:16px 0; overflow-wrap:anywhere; }
+.sr-conferma code { display:block; margin:10px 0; font-size:13px; overflow-wrap:anywhere; }
+.sr-conferma label { display:block; margin:14px 0 6px; font-size:14px; font-weight:700; }
+.sr-conferma input { width:100%; min-width:0; max-width:100%; box-sizing:border-box; margin-top:6px; background:white;
+  padding:12px; border-radius:10px; font-size:16px; min-height:46px; border:1px solid #d5d8ce; }
+.sr-conferma [role=alert] { color:#94241b; margin:10px 0; }
+.sr-conferma button { cursor:pointer; margin-top:12px; width:100%; }
+.sr-conferma button:disabled { opacity:.65; cursor:wait; }
+.sr-public .sr-avanti + .sr-avanti { margin-top:14px; }
+.sr-auth .sr-wallet-primaria + .sr-filtri { margin-top:20px; }

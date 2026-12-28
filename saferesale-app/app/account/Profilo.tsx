@@ -102,6 +102,7 @@ export default function AreaPersonale({ attiva }: Sezione) {
             {" "}<code>http://localhost:3000</code> sul Mac e accedi con la stessa email.</p>
           <p>Vedrai la procedura per generare le 12 parole e scegliere il PIN.</p>
         </aside>}
+        {profilo.indirizzoWallet && profilo.emittenteApprovato && <Link className="sr-wallet-link" href="/emissione">Emetti un certificato</Link>}
         {profilo.indirizzoWallet && <Link className="sr-wallet-primaria" href="/portafoglio">I miei certificati</Link>}
         <Link className="sr-wallet-link" href="/registro">Consulta il registro pubblico</Link>
         {profilo.indirizzoWallet && !profilo.emittenteApprovato && <Richiesta key={profilo.idUtente} />}
