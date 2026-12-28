@@ -62,3 +62,66 @@ export async function controllaQualita(
   }
   return (await res.json()) as EsitoQualita;
 }
+
+export type VerdettoVerifica = 'CONFORME' | 'INCERTO' | 'NON_CONFORME';
+
+export interface EsitoVerifica {
+  report: {
+    offerNonce: number;
+    buyer: string;
+    verdict: VerdettoVerifica;
+    serialRead: string | null;
+    serialMatch: boolean;
+    scores: Record<string, number>;
+    decisiveAngles: string[];
+    reason: string;
+    pipelineVersion: string;
+  };
+  reportJson: string;
+  reportHash: string;
+  expiresAt: number;
+  signature: string | null;
+  heatmaps: Record<string, string>; // JPEG in base64
+}
+
+export class ErroreVerificatore extends Error {
+  constructor(
+    public status: number,
+    public detail: unknown
+  ) {
+    super(`Servizio di verifica: /verify ha risposto ${status}.`);
+  }
+}
+
+/**
+ * Verifica visiva completa: confronta le foto del compratore con quelle dell'emissione (RS-5.x).
+ */
+export async function eseguiVerifica(params: {
+  idCertificatoHex: string;
+  numeroOfferta: number;
+  compratore: string;
+  categoria: string;
+  numeroDiSerie: string;
+  foto: Record<string, File>;
+}): Promise<EsitoVerifica> {
+  const form = new FormData();
+  form.set('tokenId', params.idCertificatoHex);
+  form.set('offerNonce', String(params.numeroOfferta));
+  form.set('buyer', params.compratore);
+  form.set('category', params.categoria);
+  form.set('expectedSerial', params.numeroDiSerie);
+  for (const [angolazione, file] of Object.entries(params.foto)) {
+    form.set(angolazione, file, `${angolazione}.jpg`);
+  }
+
+  const res = await fetch(`${getVerificatoreUrl()}/verify`, {
+    method: 'POST',
+    body: form,
+    signal: AbortSignal.timeout(120_000), // RNF-PRE-01: 2 minuti
+  });
+  if (!res.ok) {
+    const corpo = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new ErroreVerificatore(res.status, corpo?.detail);
+  }
+  return (await res.json()) as EsitoVerifica;
+}

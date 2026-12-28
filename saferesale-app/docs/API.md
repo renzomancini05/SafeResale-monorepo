@@ -37,6 +37,9 @@ Riferimento sintetico delle API REST attualmente implementate in `saferesale-app
 | `POST` | `/api/cessione/offerta/prepare` | Sì | Prepara il payload EIP-712 `OffertaCessione` da firmare |
 | `POST` | `/api/cessione/offerta/invia` | Sì | Inoltra l'avvio di cessione firmato dal venditore |
 | `GET` | `/api/cessione/offerte` | Sì | Elenco offerte di cessione ricevute e non scadute |
+| `POST` | `/api/cessione/verifica` | Sì | Verifica visiva dell'oggetto con le foto del compratore (facoltativa) |
+| `POST` | `/api/cessione/completa/prepare` | Sì | Prepara il payload EIP-712 `AccettazioneCessione` da firmare |
+| `POST` | `/api/cessione/completa/invia` | Sì | Inoltra l'accettazione firmata dal compratore e trasferisce il certificato |
 
 ---
 
@@ -548,3 +551,111 @@ Restituisce le offerte di cessione attive e non scadute indirizzate al wallet de
   - Ordinate per `scadenza` crescente (tie-breaker su `idCertificato`).
   - Se il DB è offline durante l'arricchimento, restituisce comunque i dati on-chain (`marca`, `modello`, `categoria`, `numeroDiSerie` a `null`, `nomeEmittente: "Emittente autorizzato"`).
 - **Errori:** `400` (nessun wallet associato), `401` (sessione assente/scaduta), `500` (errore DB account), `503` (registro blockchain temporaneamente non disponibile).
+
+---
+
+## POST `/api/cessione/verifica`
+
+Confronta le foto del compratore con quelle dell'emissione tramite `ai-verifier` e salva il rapporto firmato in `rapporti_verifica`. È facoltativa (RS-4.6). Con esito `NON_CONFORME` registra subito l'anomalia on-chain (`registraVerdettoNonConforme`) e la cessione resta bloccata fino alla scadenza dell'offerta. Le foto ricevute non vengono salvate. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (compratore dell'offerta, con wallet associato)
+- **Prerequisito server:** variabili d'ambiente `AI_VERIFIER_URL` e `RELAYER_PRIVATE_KEY`; `ai-verifier` con la chiave di firma.
+- **Durata:** circa 30 secondi, massimo 2 minuti.
+- **Body:** `multipart/form-data` con `idCertificato` e una foto per angolazione, come in `/api/emissione/prepare`.
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "idRapporto": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+    "verdetto": "CONFORME",
+    "motivo": "Codice, modello e dettagli corrispondono all'esemplare registrato.",
+    "angolazioniDecisive": [],
+    "punteggi": { "laterale_esterno": 111, "tallone": 100, "texture_punta": 224, "cuciture_tallone": 121 },
+    "numeroDiSerieLetto": "315122-111",
+    "numeroDiSerieCorrisponde": true,
+    "scadenzaRapporto": 1798380900,
+    "cessioneBloccata": false,
+    "mappeDifferenze": { "tallone": "...JPEG in base64..." }
+  }
+  ```
+  - `verdetto`: `CONFORME`, `INCERTO` o `NON_CONFORME`.
+  - `scadenzaRapporto`: il rapporto vale 15 minuti; poi la verifica va ripetuta.
+- **Errori:** `400` (id non valido, foto mancante o nessun wallet associato), `401` (sessione assente/scaduta), `403` (offerta non destinata all'utente), `404` (certificato inesistente), `409` (nessuna offerta attiva, cessione già bloccata o foto di riferimento non disponibili), `422` (foto da rifare: il messaggio dice quale, perché e cosa fare), `500` (errore DB account), `503` (verifica temporaneamente non disponibile: si può riprovare o completare senza verifica).
+
+---
+
+## POST `/api/cessione/completa/prepare`
+
+Controlla che l'offerta sia attiva, destinata all'utente e non bloccata, e che il rapporto (se indicato) sia valido per questa offerta, poi restituisce il payload EIP-712 (`AccettazioneCessione`) da firmare localmente con il wallet. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (compratore dell'offerta, con wallet associato)
+- **Body:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "idRapporto": "d290f1ee-6c54-4b01-90e6-d701748f0851"
+  }
+  ```
+  - `idRapporto`: quello restituito da `/api/cessione/verifica`; assente o `null` per completare **senza verifica**.
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "idRapporto": "d290f1ee-6c54-4b01-90e6-d701748f0851",
+    "scadenzaFirma": 1798380300,
+    "typedData": {
+      "domain": {
+        "name": "SafeResale",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x..."
+      },
+      "types": {
+        "AccettazioneCessione": [
+          { "name": "idCertificato", "type": "uint256" },
+          { "name": "compratore", "type": "address" },
+          { "name": "conVerifica", "type": "bool" },
+          { "name": "scadenza", "type": "uint256" },
+          { "name": "nonce", "type": "uint256" }
+        ]
+      },
+      "primaryType": "AccettazioneCessione",
+      "message": {
+        "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+        "compratore": "0x...",
+        "conVerifica": true,
+        "scadenza": "1798380300",
+        "nonce": "0"
+      }
+    }
+  }
+  ```
+  *(Per firmare con `viem`, convertire `idCertificato`, `scadenza` e `nonce` con `BigInt(...)`. La firma vale 5 minuti.)*
+- **Errori:** `400` (dati non validi o nessun wallet associato), `401` (sessione assente/scaduta), `403` (offerta non destinata all'utente), `404` (certificato o rapporto inesistente per questa cessione), `409` (nessuna offerta attiva o cessione bloccata per non conformità), `422` (rapporto scaduto), `500` (errore DB account), `503` (blockchain o archivio dei rapporti temporaneamente non disponibili).
+
+---
+
+## POST `/api/cessione/completa/invia`
+
+Ripete i controlli di `prepare`, verifica la corrispondenza `firmatario == utente.indirizzoWallet`, simula e inoltra tramite relayer `SafeResale.completaCessione(...)`. Verdetto e firma del rapporto sono letti dal DB, mai dal client. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (compratore dell'offerta, con wallet associato)
+- **Prerequisito server:** variabile d'ambiente `RELAYER_PRIVATE_KEY`.
+- **Body:** gli stessi campi di `prepare`, più:
+  ```json
+  {
+    "scadenzaFirma": 1798380300,
+    "firmaCompratore": "0x...130 caratteri esadecimali..."
+  }
+  ```
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "txHash": "0x...",
+    "stato": "Attivo",
+    "verificata": true
+  }
+  ```
+  - `verificata`: `true` solo con rapporto `CONFORME`; `false` senza verifica o con esito `INCERTO`.
+- **Errori:** come `prepare`, più: `400` (formato firma non valido), `403` (firma non appartenente al wallet dell'utente, oppure scelta della verifica o nonce cambiati), `422` (firma scaduta o malformata, transazione rifiutata).
