@@ -124,3 +124,42 @@ export async function trovaOggettiPubbliciPerIds(
   }
   return mappa;
 }
+
+export interface FotoRiferimento {
+  angolazione: string;
+  hashImmagine: string;
+  percorsoStorage: string;
+}
+
+/**
+ * Salva i dati dell'oggetto e delle foto di riferimento all'emissione.
+ * Sostituisce eventuali dati rimasti da un'emissione non completata.
+ */
+export async function salvaOggettoConFoto(
+  oggetto: MetadatiOggettoPubblico,
+  foto: FotoRiferimento[]
+): Promise<void> {
+  await prisma.$transaction([
+    prisma.oggetti.deleteMany({ where: { id_certificato: oggetto.idCertificato } }),
+    prisma.oggetti.create({
+      data: {
+        id_certificato: oggetto.idCertificato,
+        marca: oggetto.marca,
+        modello: oggetto.modello,
+        categoria: oggetto.categoria,
+        numero_di_serie: oggetto.numeroDiSerie,
+        foto_riferimento: {
+          create: foto.map((f) => ({
+            angolazione: f.angolazione,
+            hash_immagine: f.hashImmagine,
+            percorso_storage: f.percorsoStorage,
+          })),
+        },
+      },
+    }),
+  ]);
+}
+
+export async function eliminaOggetto(idCertificatoHex: string): Promise<void> {
+  await prisma.oggetti.deleteMany({ where: { id_certificato: idCertificatoHex } });
+}

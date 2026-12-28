@@ -30,12 +30,20 @@ services:
       RPC_URL: http://blockchain:8545
       CONTRACT_ADDRESS: ${CONTRACT_ADDRESS}
       RELAYER_PRIVATE_KEY: ${RELAYER_PRIVATE_KEY}
+      AI_VERIFIER_URL: http://ai-verifier:8000
+      STORAGE_ENDPOINT: storage:9000
+      STORAGE_BACKEND_KEY: ${STORAGE_BACKEND_KEY}
+      STORAGE_BACKEND_SECRET: ${STORAGE_BACKEND_SECRET}
       WATCHPACK_POLLING: "true" #hot reload del codice
     depends_on:
       db:
         condition: service_healthy
       blockchain:
         condition: service_healthy
+      storage:
+        condition: service_healthy
+      ai-verifier:
+        condition: service_started
   
   ai-verifier:
     build: ./ai-verifier

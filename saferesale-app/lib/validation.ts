@@ -42,6 +42,45 @@ export async function parseAndValidate<T extends z.ZodType>(
   return { ok: true, data: parsed.data };
 }
 
+// Per le richieste con foto (multipart/form-data): separa i campi di testo dai file
+export async function parseAndValidateForm<T extends z.ZodType>(
+  req: Request,
+  schema: T
+): Promise<ValidationResult<{ campi: z.infer<T>; foto: Record<string, File> }>> {
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Corpo della richiesta non valido (atteso multipart/form-data, massimo 45 MB).' },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const testi: Record<string, string> = {};
+  const foto: Record<string, File> = {};
+  for (const [nome, valore] of form.entries()) {
+    if (typeof valore === 'string') testi[nome] = valore;
+    else foto[nome] = valore;
+  }
+
+  const parsed = schema.safeParse(testi);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? 'Dati della richiesta non validi.' },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return { ok: true, data: { campi: parsed.data, foto } };
+}
+
 // --- Schemi delle API di autenticazione e onboarding ---
 
 export const registerSchema = z.object({
@@ -217,6 +256,41 @@ export const avviaCessioneSchema = z.object({
   scadenzaOfferta: scadenzaOffertaSchema,
   firmaVenditore: z
     .string({ message: 'Firma EIP-712 del venditore obbligatoria.' })
+    .trim()
+    .toLowerCase()
+    .regex(
+      SIGNATURE_HEX_REGEX,
+      'Formato firma non valido (attesi 65 byte in formato 0x...).'
+    ),
+});
+
+// --- Schemi delle API di emissione certificato ---
+
+const campoOggetto = (nome: string, max: number) =>
+  z
+    .string({ message: `Il campo "${nome}" è obbligatorio.` })
+    .transform(normalizzaTesto)
+    .pipe(
+      z
+        .string()
+        .min(1, `Il campo "${nome}" è obbligatorio.`)
+        .max(max, `Il campo "${nome}" è troppo lungo (massimo ${max} caratteri).`)
+    );
+
+export const preparaEmissioneSchema = z.object({
+  marca: campoOggetto('marca', 120),
+  modello: campoOggetto('modello', 120),
+  categoria: campoOggetto('categoria', 80),
+  numeroDiSerie: campoOggetto('numeroDiSerie', 120),
+});
+
+export const emissioneSchema = preparaEmissioneSchema.extend({
+  scadenzaFirma: z.coerce
+    .number({ message: 'Il campo "scadenzaFirma" deve essere un timestamp numerico (secondi).' })
+    .int('Il campo "scadenzaFirma" deve essere un intero.')
+    .positive('Il campo "scadenzaFirma" deve essere positivo.'),
+  firmaEmittente: z
+    .string({ message: "Firma EIP-712 dell'emittente obbligatoria." })
     .trim()
     .toLowerCase()
     .regex(

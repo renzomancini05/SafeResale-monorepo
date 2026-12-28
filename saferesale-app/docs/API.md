@@ -5,7 +5,7 @@ Riferimento sintetico delle API REST attualmente implementate in `saferesale-app
 ## Convenzioni
 
 - **Base URL:** stessa origin dell'app Next.js (path relativi `/api/...`).
-- **Formato:** JSON UTF-8 (`Content-Type: application/json`), nomi dei campi in **`camelCase`**.
+- **Formato:** JSON UTF-8 (`Content-Type: application/json`), nomi dei campi in **`camelCase`**. Le richieste con foto usano `multipart/form-data`.
 - **Autenticazione:** cookie `HttpOnly`, `SameSite=Lax`, `Secure` (quando `NODE_ENV=production`), nome **`saferesale_session`**, validità **1 ora** (`Max-Age=3600`). Nelle chiamate `fetch` usare `credentials: "same-origin"`.
 - **Protezione (`proxy.ts`):** tutte le route `/api/*` richiedono una sessione valida (`401` se assente o scaduta), eccetto:
   - `POST /api/auth/register`
@@ -32,6 +32,8 @@ Riferimento sintetico delle API REST attualmente implementate in `saferesale-app
 | `POST` | `/api/certificati/furto/prepare` | Sì | Prepara il payload EIP-712 `AzioneFurto` da firmare |
 | `POST` | `/api/certificati/furto/segnala` | Sì | Inoltra la segnalazione di furto firmata |
 | `POST` | `/api/certificati/furto/revoca` | Sì | Inoltra la revoca di furto firmata |
+| `POST` | `/api/emissione/prepare` | Sì | Controlla dati e foto e prepara il payload EIP-712 `EmissioneCertificato` da firmare |
+| `POST` | `/api/emissione/invia` | Sì | Salva le foto e inoltra l'emissione firmata dall'emittente |
 | `POST` | `/api/cessione/offerta/prepare` | Sì | Prepara il payload EIP-712 `OffertaCessione` da firmare |
 | `POST` | `/api/cessione/offerta/invia` | Sì | Inoltra l'avvio di cessione firmato dal venditore |
 | `GET` | `/api/cessione/offerte` | Sì | Elenco offerte di cessione ricevute e non scadute |
@@ -358,6 +360,82 @@ Stesso body, validazioni ed errori di `POST /api/certificati/furto/segnala`, ma 
   }
   ```
 - **Errori:** stessi di `/segnala`, con `409` se il certificato non risulta nello stato `Rubato`.
+
+---
+
+## POST `/api/emissione/prepare`
+
+Calcola l'identificativo dell'oggetto, verifica che l'utente sia un emittente autorizzato e che il certificato non esista già, controlla la qualità di ogni foto con `ai-verifier` e restituisce il payload EIP-712 (`EmissioneCertificato`) da firmare localmente con il wallet. Non salva nulla. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (emittente approvato con wallet associato)
+- **Prerequisito server:** variabile d'ambiente `AI_VERIFIER_URL`.
+- **Body:** `multipart/form-data`
+
+  | Campo | Tipo | Note |
+  |---|---|---|
+  | `marca`, `modello`, `numeroDiSerie` | testo | max `120` caratteri |
+  | `categoria` | testo | max `80` caratteri; nel prototipo solo `sneaker` |
+  | `laterale_esterno`, `tallone`, `etichetta_seriale`, `texture_punta`, `cuciture_tallone` | file JPEG | una foto per angolazione, max `8 MB` ciascuna |
+
+  I testi vengono normalizzati (`trim`, spazi singoli, lowercase) come nella ricerca pubblica.
+- **Risposta `200 OK`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "scadenzaFirma": 1798380300,
+    "typedData": {
+      "domain": {
+        "name": "SafeResale",
+        "version": "1",
+        "chainId": 31337,
+        "verifyingContract": "0x..."
+      },
+      "types": {
+        "EmissioneCertificato": [
+          { "name": "idCertificato", "type": "uint256" },
+          { "name": "emittente", "type": "address" },
+          { "name": "hashListaFoto", "type": "bytes32" },
+          { "name": "scadenza", "type": "uint256" },
+          { "name": "nonce", "type": "uint256" }
+        ]
+      },
+      "primaryType": "EmissioneCertificato",
+      "message": {
+        "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+        "emittente": "0x...",
+        "hashListaFoto": "0x...",
+        "scadenza": "1798380300",
+        "nonce": "0"
+      }
+    }
+  }
+  ```
+  *(Per firmare con `viem`, convertire `idCertificato`, `scadenza` e `nonce` con `BigInt(...)`. La firma vale 5 minuti.)*
+- **Errori:** `400` (dati non validi, categoria non supportata, foto mancante, troppo grande o non JPEG, nessun wallet associato), `401` (sessione assente/scaduta), `403` (emittente non approvato o senza ruolo on-chain), `409` (certificato già esistente), `422` (una o più foto da rifare: il messaggio dice quali, perché e cosa fare), `500` (errore DB account), `503` (blockchain o servizio di verifica temporaneamente non disponibili).
+
+---
+
+## POST `/api/emissione/invia`
+
+Ripete i controlli di `prepare`, verifica scadenza e corrispondenza `firmatario == utente.indirizzoWallet`, simula la transazione, salva le foto nello storage privato (`{idCertificato}/{angolazione}.jpg`) e i dati nel DB, poi inoltra tramite relayer `SafeResale.emettiCertificato(...)`. Se la blockchain rifiuta l'emissione, i dati salvati vengono eliminati. Risposta servita con `Cache-Control: no-store`.
+
+- **Auth:** Sì (emittente approvato con wallet associato)
+- **Prerequisito server:** variabili d'ambiente `RELAYER_PRIVATE_KEY`, `AI_VERIFIER_URL`, `STORAGE_ENDPOINT`, `STORAGE_BACKEND_KEY`, `STORAGE_BACKEND_SECRET`.
+- **Body:** `multipart/form-data` con gli stessi campi e le **stesse foto** di `prepare`, più:
+
+  | Campo | Tipo | Note |
+  |---|---|---|
+  | `scadenzaFirma` | testo | valore restituito da `prepare` |
+  | `firmaEmittente` | testo | `0x` + 130 caratteri esadecimali |
+- **Risposta `201 Created`:**
+  ```json
+  {
+    "idCertificato": "0xccd2186183ab8df1f4f6b700e5b7cde6f22fb37989c8135673d5622c989e514e",
+    "txHash": "0x...",
+    "stato": "Attivo"
+  }
+  ```
+- **Errori:** come `prepare`, più: `400` (formato firma o scadenza non valido), `403` (firma non appartenente al wallet dell'utente, oppure dati, foto o nonce cambiati), `409` (emissione già in corso), `422` (firma scaduta o malformata, transazione rifiutata), `503` (storage o database temporaneamente non disponibili).
 
 ---
 
