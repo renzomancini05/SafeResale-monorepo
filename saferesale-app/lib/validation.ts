@@ -298,3 +298,33 @@ export const emissioneSchema = preparaEmissioneSchema.extend({
       'Formato firma non valido (attesi 65 byte in formato 0x...).'
     ),
 });
+
+// --- Schemi delle API di verifica visiva e completamento cessione ---
+
+export const verificaCessioneSchema = z.object({
+  idCertificato: idCertificatoSchema,
+});
+
+// idRapporto assente o null = cessione senza verifica visiva
+export const preparaCompletamentoSchema = z.object({
+  idCertificato: idCertificatoSchema,
+  idRapporto: z
+    .uuid('Identificativo del rapporto di verifica non valido.')
+    .nullish()
+    .transform((id) => id ?? null),
+});
+
+export const completaCessioneSchema = preparaCompletamentoSchema.extend({
+  scadenzaFirma: z
+    .number({ message: 'Il campo "scadenzaFirma" deve essere un timestamp numerico (secondi).' })
+    .int('Il campo "scadenzaFirma" deve essere un intero.')
+    .positive('Il campo "scadenzaFirma" deve essere positivo.'),
+  firmaCompratore: z
+    .string({ message: 'Firma EIP-712 del compratore obbligatoria.' })
+    .trim()
+    .toLowerCase()
+    .regex(
+      SIGNATURE_HEX_REGEX,
+      'Formato firma non valido (attesi 65 byte in formato 0x...).'
+    ),
+});
