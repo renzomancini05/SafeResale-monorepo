@@ -191,7 +191,7 @@ function mappaErroreContratto(err: unknown): ErroreCessione | null {
     case 'ScadenzaNonValida':
       return new ErroreCessione(
         422,
-        "La data di scadenza dell'offerta deve essere futura."
+        "La data di scadenza dell'offerta deve essere futura e non superare i 7 giorni."
       );
     case 'StatoNonValido':
       return new ErroreCessione(
