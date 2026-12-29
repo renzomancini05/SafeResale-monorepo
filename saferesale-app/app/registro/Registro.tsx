@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import type { CertificatoPubblico, TipoEventoStorico } from "../../lib/services/consultazionePubblica";
 import { perCodice, perDati } from "./consulta";
 import { messaggio } from "../account/api";
-import Navigazione from "../Navigazione";
+import Navigazione, { useInizioSezione } from "../Navigazione";
 
 const eventi: Record<TipoEventoStorico, string> = {
   EMISSIONE: "Emissione",
@@ -19,7 +19,12 @@ const campi = [["marca","Marca"], ["modello","Modello"], ["numeroDiSerie","Numer
 
 type Props = { azioni?: React.ReactNode; iniziale?: CertificatoPubblico; torna?: () => void };
 
-export default function Registro({ iniziale, torna, azioni }: Props) {
+export default function Registro(props: Props) {
+  const { versione } = useInizioSezione();
+  return <Consultazione key={versione} {...props} />;
+}
+
+function Consultazione({ iniziale, torna, azioni }: Props) {
   const [metodo, impostaMetodo] = useState<"dati" | "id">("dati");
   const [bene, seleziona] = useState<CertificatoPubblico | null>(iniziale ?? null);
   const [storico, mostra] = useState(false);
@@ -66,9 +71,15 @@ export default function Registro({ iniziale, torna, azioni }: Props) {
   const stato = bene?.stato === "InCessione" ? "In cessione" : bene?.stato;
   return <div className="sr-public">
     <main>
-      {stato === "Rubato" && <p className="sr-allerta" role="alert">Furto segnalato. La cessione è bloccata.</p>}
+      {stato === "Rubato" && (
+        <p className="sr-allerta" role="alert">
+          {torna
+            ? "Furto segnalato. La cessione è bloccata."
+            : "Questo bene è stato segnalato come rubato."}
+        </p>
+      )}
       <p className="sr-voce">Registro pubblico</p>
-      <h1 tabIndex={-1} ref={titolo}>{!bene ? "Cerca un certificato" : storico ? "Storico del bene" : bene.modello ?? "Certificato digitale"}</h1>
+      <h1 tabIndex={-1} ref={titolo}>{!bene ? "Cerca un certificato" : storico ? "Storico del bene" : bene.modello?.toUpperCase() ?? "Certificato digitale"}</h1>
       {!bene ? <>
         <p className="sr-sottotitolo">Usa i dati del bene oppure l’ID del certificato.</p>
         <form className="sr-ricerca" aria-label="Ricerca per dati del bene" onSubmit={cerca}>
@@ -93,7 +104,7 @@ export default function Registro({ iniziale, torna, azioni }: Props) {
           </button>
         </form>
       </> : storico ? <>
-        <p className="sr-sottotitolo">{bene.modello ?? "Certificato digitale"} · Dal più recente</p>
+        <p className="sr-sottotitolo">{bene.modello?.toUpperCase() ?? "Certificato digitale"} · Dal più recente</p>
         <ol>{bene.cronologia.slice().reverse().map((evento,i) => <li key={i}>
           <small>{data(evento.data)}</small><h2>{eventi[evento.tipo]}</h2>
           {evento.dettaglio && <p>{evento.dettaglio}</p>}
@@ -102,10 +113,10 @@ export default function Registro({ iniziale, torna, azioni }: Props) {
         <button className="sr-torna" onClick={() => apri(bene)}>Torna al certificato</button>
       </> : <>
         <div className="sr-pass"><span>{bene.categoria ?? "Certificato ERC-721"}</span>
-          <strong>{bene.marca ?? "ID certificato"}</strong><code>{bene.idCertificato}</code></div>
+          <strong>{bene.marca?.toUpperCase() ?? "ID certificato"}</strong><code>{bene.idCertificato}</code></div>
         <b data-stato={stato}>{stato}</b>
         <dl>
-          <div><dt>Numero di serie</dt><dd>{bene.numeroDiSerie ?? "Non disponibile"}</dd></div>
+          <div><dt>Numero di serie</dt><dd>{bene.numeroDiSerie?.toUpperCase() ?? "Non disponibile"}</dd></div>
           <div><dt>Emittente</dt><dd>{bene.nomeEmittente}</dd></div>
           <div><dt>Emissione</dt><dd>{data(bene.dataEmissione)}</dd></div>
           <div><dt>Passaggi di proprietà</dt><dd>{bene.numeroPassaggi}</dd></div>

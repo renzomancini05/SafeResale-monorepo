@@ -50,10 +50,11 @@ function Procedura({ contratto }: { contratto: string }) {
   } | null>(null);
   const [esito, conferma] = useState<RisultatoEmissione | null>(null);
   const [errore, avvisa] = useState("");
+  const [inControllo, controlla] = useState(false);
   const [modifica, cambia] = useState(true);
   if (esito)
     return (
-      <aside role="status">
+      <aside role="status" className="sr-esito">
         <h2>Certificato emesso</h2>
         <p>Il bene è attivo nel tuo portafoglio.</p>
         <code>{esito.idCertificato}</code>
@@ -109,22 +110,27 @@ function Procedura({ contratto }: { contratto: string }) {
     <>
       <aside>
         <strong>
-          {bene.marca} · {bene.modello}
+          {bene.marca.toUpperCase()} · {bene.modello.toUpperCase()}
         </strong>
         <br />
-        {bene.numeroDiSerie}
+        {bene.numeroDiSerie.toUpperCase()}
       </aside>
       <div hidden={!!pronta}>
         <Fotocamera
           pulsante="Controlla qualità e dati"
           invia={async (modulo, immagini) => {
             Object.entries(bene).forEach(([k, v]) => modulo.set(k, v));
-            const intento = await emissione(bene, immagini);
-            const dati = await api<PayloadFirmaEmissione>("emissione/prepare", modulo);
-            prepara({ intento, dati, modulo });
+            controlla(true);
+            try {
+              const intento = await emissione(bene, immagini);
+              const dati = await api<PayloadFirmaEmissione>("emissione/prepare", modulo);
+              prepara({ intento, dati, modulo });
+            } finally {
+              controlla(false);
+            }
           }}
         />
-        <button className="sr-ritorno" onClick={() => cambia(true)}>
+        <button className="sr-ritorno" disabled={inControllo} onClick={() => cambia(true)}>
           Modifica dati e ripeti gli scatti
         </button>
       </div>

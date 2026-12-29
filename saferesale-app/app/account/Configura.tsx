@@ -54,7 +54,11 @@ export default function Configura({ utente, occupato, uscita }: { utente: Profil
     <h1>{recupero ? "Ripristina wallet" : "Crea il tuo wallet"}</h1>
     <p>{recupero ? "Inserisci le 12 parole del wallet associato e scegli il PIN per questo dispositivo."
       : "Il wallet sarà creato su questo dispositivo. Annota le 12 parole in ordine e custodiscile al sicuro."}</p>
-    <aside>Non condividere mai la frase o il PIN. Usa solo wallet di prova in sviluppo.</aside>
+    <aside>
+  Custodisci le 12 parole di recupero in un luogo sicuro.
+  Non condividerle mai con nessuno, così come il tuo PIN.
+  SafeResale non può recuperarle in caso di smarrimento.
+</aside>
     {!recupero && !frase ? <button className="sr-wallet-primaria" onClick={genera}>Genera le 12 parole</button> : <>
       {!recupero && <ol className="sr-parole" translate="no">
         {frase.split(" ").map((parola, i) => <li key={i}>{parola}</li>)}

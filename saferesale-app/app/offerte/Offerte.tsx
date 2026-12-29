@@ -11,16 +11,17 @@ import type {
 import { useSessione } from "../account/sessione";
 import { api, ErroreApi, messaggio } from "../account/api";
 import { Invito } from "../account/Profilo";
-import Navigazione from "../Navigazione";
+import Navigazione, { useInizioSezione, useProteggiOperazione } from "../Navigazione";
 import Conferma, { Permesso } from "./Conferma";
 import Fotocamera from "./Fotocamera";
 
 const data = (v: string | number) => new Date(v).toLocaleString("it-IT");
 const nome = (o: OffertaRicevuta) =>
-  [o.marca, o.modello].filter(Boolean).join(" ") || "Certificato digitale";
+  [o.marca, o.modello].filter(Boolean).join(" ").toUpperCase() || "Certificato digitale";
 
 export default function Offerte({ contratto }: { contratto: string }) {
   const { profilo } = useSessione();
+  const { versione, riparti } = useInizioSezione();
   if (!profilo) return <Invito attiva="offerte" />;
   return (
     <>
@@ -28,7 +29,7 @@ export default function Offerte({ contratto }: { contratto: string }) {
         <p className="sr-wallet-occhiello">Area personale</p>
         <h1>Offerte ricevute</h1>
         {profilo.indirizzoWallet ? (
-          <Ricevute key={profilo.idUtente + profilo.indirizzoWallet} contratto={contratto} />
+          <Ricevute key={profilo.idUtente + profilo.indirizzoWallet + ":" + versione} contratto={contratto} />
         ) : (
           <Link className="sr-wallet-link" href="/account">
             Configura il wallet
@@ -38,7 +39,7 @@ export default function Offerte({ contratto }: { contratto: string }) {
           Torna al portafoglio
         </Link>
       </main>
-      <Navigazione attiva="offerte" />
+      <Navigazione attiva="offerte" tornaInizio={riparti} />
     </>
   );
 }
@@ -87,10 +88,14 @@ function Ricevute({ contratto }: { contratto: string }) {
   return (
     <>
       {esito && (
-        <aside role="status">
-          <strong>Cessione completata · {esito.verificata ? "verificata" : "non verificata"}</strong>
-          <p>Transazione</p>
-          <code>{esito.txHash}</code>
+        <aside role="status" className="sr-esito">
+          <strong>
+            Cessione completata · {esito.verificata ? "verificata" : "non verificata"}
+          </strong>
+          <details>
+            <summary>Dettagli della transazione</summary>
+            <code>{esito.txHash}</code>
+          </details>
           <Link className="sr-wallet-link" href="/portafoglio">
             Vai ai miei certificati
           </Link>
@@ -116,7 +121,7 @@ function Ricevute({ contratto }: { contratto: string }) {
               >
                 <small>{o.bloccataPerNonConformita ? "Bloccata" : "In cessione"}</small>
                 <strong>{nome(o)}</strong>
-                <span>{o.numeroDiSerie || o.idCertificato}</span>
+                <span>{o.numeroDiSerie?.toUpperCase() || o.idCertificato}</span>
                 <span>Scade il {data(o.scadenza)}</span>
               </button>
             </li>
@@ -144,6 +149,7 @@ function Dettaglio({ o, contratto, torna, fatto }: Props) {
   const [rapporto, salva] = useState<RisultatoVerifica | null>(null);
   const [ora, tempo] = useState(() => Date.now());
   const [inVerifica, attendi] = useState(false);
+  useProteggiOperazione(inVerifica, fase === "foto");
   useEffect(() => {
     const timer = setInterval(() => tempo(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -160,7 +166,7 @@ function Dettaglio({ o, contratto, torna, fatto }: Props) {
         <small>{o.categoria ?? "Certificato"}</small>
         <strong>{nome(o)}</strong>
         <code>{idCertificato}</code>
-        <span>Serie · {o.numeroDiSerie ?? "Non disponibile"}</span>
+        <span>Serie · {o.numeroDiSerie?.toUpperCase() ?? "Non disponibile"}</span>
         <span>{o.nomeEmittente}</span>
         <span>Scade il {data(o.scadenza)}</span>
       </section>

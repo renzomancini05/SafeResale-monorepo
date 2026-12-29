@@ -10,15 +10,16 @@ import type { CertificatoPubblico } from "../../lib/services/consultazionePubbli
 import AreaPersonale from "../account/Profilo";
 import { api, ErroreApi, messaggio } from "../account/api";
 import { useSessione } from "../account/sessione";
-import Navigazione from "../Navigazione";
+import Navigazione, { useInizioSezione } from "../Navigazione";
 import Registro from "../registro/Registro";
 import { perCodice } from "../registro/consulta";
 import "../registro/registro.css";
 
 export default function Portafoglio({ contratto }: { contratto: string }) {
+  const { versione } = useInizioSezione();
   const { profilo, caricamento } = useSessione();
   if (caricamento || !profilo?.indirizzoWallet) return <AreaPersonale attiva="portafoglio" />;
-  return <Elenco key={profilo.idUtente + profilo.indirizzoWallet}
+  return <Elenco key={profilo.idUtente + profilo.indirizzoWallet + versione}
     contratto={contratto} email={profilo.email} wallet={profilo.indirizzoWallet} />;
 }
 
@@ -99,7 +100,7 @@ function Elenco({ email, wallet, contratto }: { contratto: string; email: string
       {esito && <aside role="status" className="sr-esito">
         <strong>{"compratore" in esito ? "Offerta inviata. Il certificato è in cessione." : esito.esito === "RUBATO" ? "Furto segnalato." : esito.esito === "REVOCATO"
           ? "Segnalazione revocata." : "Anomalia registrata. La cessione resta aperta."}</strong>
-        <details><summary>Transazione blockchain</summary><code>{esito.txHash}</code></details>
+        <details><summary>Dettagli della transazione</summary><code>{esito.txHash}</code></details>
       </aside>}
       {profilo?.emittenteApprovato && <Link className="sr-wallet-primaria" href="/emissione">Emetti un certificato</Link>}
       {!lista && !errore && <p role="status">Caricamento dei certificati…</p>}
@@ -117,12 +118,12 @@ function Elenco({ email, wallet, contratto }: { contratto: string; email: string
         <ul className="sr-wallet-lista">
           {visibili?.map(c => {
             const id = c.idCertificato;
-            const nome = [c.marca, c.modello].filter(Boolean).join(" ");
+            const nome = [c.marca, c.modello].filter(Boolean).join(" ").toUpperCase();
             return <li key={id}>
               <button className="sr-wallet-card" disabled={!!apertura} onClick={() => consulta(id)}>
                 <span><small>{c.categoria || "Certificato digitale"}</small>
                   <strong>{nome || "Certificato"}</strong>
-                  {apertura === id ? "Apertura…" : c.numeroDiSerie || id.slice(0,8) + "…" + id.slice(-6)}
+                  {apertura === id ? "Apertura…" : c.numeroDiSerie?.toUpperCase() || id.slice(0,8) + "…" + id.slice(-6)}
                 </span>
                 <b data-stato={stati[c.stato]}>{stati[c.stato]}</b>
               </button>
@@ -138,6 +139,6 @@ function Elenco({ email, wallet, contratto }: { contratto: string; email: string
       <Link href="/offerte" className="sr-wallet-link">Offerte e cessioni</Link>
       <Link href="/account" className="sr-wallet-link">Account e wallet</Link>
     </main>
-    <Navigazione attiva="portafoglio"/>
+    <Navigazione attiva="portafoglio" tornaInizio={() => { filtra(""); aggiornaLista(); }} />
   </>;
 }

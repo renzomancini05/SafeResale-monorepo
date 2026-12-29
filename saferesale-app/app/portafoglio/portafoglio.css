@@ -113,16 +113,62 @@
 .sr-nota-furto { margin:16px 0; color:var(--muted); }
 .sr-firma { width:min(390px,92vw); margin:auto; padding:22px; background:#f5f5ee; color:var(--graphite); border-radius:18px; line-height:1.45; }
 .sr-firma::backdrop { background:#151922a8; }
-.sr-firma code, .sr-esito code { display:block; font-size:12px; margin:12px 0; overflow-wrap:anywhere; }
+.sr-firma code { display:block; font-size:12px; margin:12px 0; overflow-wrap:anywhere; }
 .sr-firma button:disabled { opacity:.65; }
-.sr-auth .sr-esito { border-left:4px solid #59830d; }
 .sr-conferma { border:1px solid #c9cfc1; border-radius:16px; padding:16px; margin:16px 0; overflow-wrap:anywhere; }
 .sr-conferma code { display:block; margin:10px 0; font-size:13px; overflow-wrap:anywhere; }
 .sr-conferma label { display:block; margin:14px 0 6px; font-size:14px; font-weight:700; }
-.sr-conferma input { width:100%; min-width:0; max-width:100%; box-sizing:border-box; margin-top:6px; background:white;
-  padding:12px; border-radius:10px; font-size:16px; min-height:46px; border:1px solid #d5d8ce; }
+.sr-conferma label input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 46px;
+  box-sizing: border-box;
+  margin-top: 6px;
+  background: white;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 16px;
+  line-height: 24px;
+  border: 1px solid #d5d8ce;
+  -webkit-appearance: none;
+  appearance: none;
+}
 .sr-conferma [role=alert] { color:#94241b; margin:10px 0; }
 .sr-conferma button { cursor:pointer; margin-top:12px; width:100%; }
 .sr-conferma button:disabled { opacity:.65; cursor:wait; }
 .sr-public .sr-avanti + .sr-avanti { margin-top:14px; }
 .sr-auth .sr-wallet-primaria + .sr-filtri { margin-top:20px; }
+
+/* Spaziatura tra PIN e pulsante di conferma */
+.sr-firma form > .sr-avanti {
+  margin-top: 13px;
+}
+
+/* Conferme delle operazioni */
+.sr-auth aside.sr-esito {
+  background: #e5e8df;
+  border-left: 4px solid #59830d;
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: #23262f;
+}
+
+.sr-auth .sr-esito details {
+  margin-top: 6px;
+}
+
+.sr-auth .sr-esito summary {
+  font-size: 13px;
+  font-weight: 400;
+  color: #525953;
+  cursor: pointer;
+}
+
+.sr-auth .sr-esito code {
+  display: block;
+  font-size: 12px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}

@@ -17,11 +17,13 @@ export default function Cedi({
 }) {
   const { profilo } = useSessione();
   const [aperto, apri] = useState(false);
+  const [wallet, scriviWallet] = useState("");
+  const [fine, scriviFine] = useState("");
   const [errore, avvisa] = useState("");
   const [dati, salva] = useState<{ compratore: string; scadenzaOfferta: number } | null>(null);
   if (!aperto)
     return (
-      <button className="sr-avanti" onClick={() => apri(true)}>
+      <button className="sr-avanti" onClick={() => { avvisa(""); apri(true); }}>
         Avvia cessione
       </button>
     );
@@ -62,14 +64,13 @@ export default function Cedi({
         className="sr-conferma"
         onSubmit={(e) => {
           e.preventDefault();
-          const form = new FormData(e.currentTarget);
-          const indirizzo = String(form.get("compratore")).trim();
+          const indirizzo = wallet.trim();
           if (!isAddress(indirizzo) || indirizzo.toLowerCase() === zeroAddress)
             return avvisa("Controlla l’indirizzo del compratore.");
           const compratore = indirizzo.toLowerCase();
           if (compratore === profilo?.indirizzoWallet?.toLowerCase())
             return avvisa("Indica un wallet diverso dal tuo.");
-          const scadenzaOfferta = Math.floor(Date.parse(String(form.get("fine"))) / 1000);
+          const scadenzaOfferta = Math.floor(Date.parse(fine) / 1000);
           const durata = scadenzaOfferta - Date.now() / 1000;
           if (!Number.isFinite(durata) || durata <= 0 || durata > 604800)
             return avvisa("Scegli una scadenza futura entro 7 giorni.");
@@ -80,15 +81,15 @@ export default function Cedi({
         <h2>Avvia cessione</h2>
         <label>
           Wallet del compratore
-          <input required name="compratore" autoCapitalize="none" spellCheck={false} placeholder="0x…" />
+          <input required name="compratore" value={wallet} onChange={e => scriviWallet(e.target.value)} autoCapitalize="none" spellCheck={false} placeholder="0x…" />
         </label>
         <label>
           Scadenza entro 7 giorni
-          <input type="datetime-local" name="fine" required />
+          <input type="datetime-local" name="fine" value={fine} onChange={e => scriviFine(e.target.value)} required />
         </label>
         {errore && <p role="alert">{errore}</p>}
         <button className="sr-avanti">Controlla offerta</button>
-        <button className="sr-torna" type="button" onClick={() => apri(false)}>
+        <button className="sr-torna" type="button" onClick={() => { scriviWallet(""); scriviFine(""); apri(false); }}>
           Annulla
         </button>
       </form>

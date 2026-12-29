@@ -36,7 +36,7 @@ export default function Furto({ bene, contratto, completata }: Props) {
   if (!profilo || !wallet) return null;
   const id = profilo.idUtente;
   if (!window.isSecureContext || !window.crypto?.subtle)
-    return <p className="sr-nota-furto">Per firmare una segnalazione o una revoca usa HTTPS o localhost sul computer.</p>;
+    return <p className="sr-nota-furto">Per segnalare un furto o revocare la segnalazione, apri SafeResale con una connessione sicura.</p>;
   if (!disponibile(id, wallet))
     return <Link className="sr-torna" href="/account">Ripristina il wallet per firmare</Link>;
 
@@ -70,7 +70,7 @@ export default function Furto({ bene, contratto, completata }: Props) {
         return segnalaErrore("Dati di firma inattesi o scaduti. Aggiorna il portafoglio e riprova.");
       }
       const account = await sblocca(id, wallet, pin).catch(() => null);
-      if (!account) return segnalaErrore("PIN errato o wallet locale non leggibile.");
+      if (!account) return segnalaErrore("PIN errato o wallet non accessibile su questo dispositivo.");
       if (!dialogo.current?.open) return;
       const firmaProprietario = await account.signTypedData({
         domain, types: tipi, primaryType,

@@ -80,7 +80,7 @@ export default function Fotocamera({ invia, pulsante }: Props) {
     segnala("");
     if (!window.isSecureContext)
       return segnala(
-        "Su questa pagina HTTP la fotocamera è bloccata. Apri SafeResale in HTTPS sul telefono oppure su localhost dal Mac.",
+        "Per usare la fotocamera, apri SafeResale con una connessione sicura.",
       );
     if (!navigator.mediaDevices?.getUserMedia)
       return segnala(
@@ -93,7 +93,7 @@ export default function Fotocamera({ invia, pulsante }: Props) {
     const v = video.current;
     const c = tela.current;
     const ctx = c?.getContext("2d");
-    if (!c || !ctx || !v?.videoWidth) return segnala("Attendi l’immagine della fotocamera.");
+    if (!c || !ctx || !v?.videoWidth || !v.videoHeight || v.readyState < 2) return segnala("Attendi l’immagine della fotocamera.");
     c.width = v.videoWidth;
     c.height = v.videoHeight;
     ctx.drawImage(v, 0, 0);
@@ -120,6 +120,8 @@ export default function Fotocamera({ invia, pulsante }: Props) {
       segnala("");
       const manca = elenco.indexOf(null);
       passo(manca < 0 ? viste.length : manca);
+    } catch {
+      segnala("Impossibile salvare lo scatto. Ripeti la foto.");
     } finally {
       attendi(false);
     }
@@ -171,7 +173,7 @@ export default function Fotocamera({ invia, pulsante }: Props) {
         </button>
         {attesa && (
           <p role="status">
-            Attendi il risultato prima di lasciare la pagina. La verifica può richiedere due minuti.
+            Attendi il risultato prima di lasciare la pagina. La verifica può richiedere alcuni minuti.
           </p>
         )}
       </>

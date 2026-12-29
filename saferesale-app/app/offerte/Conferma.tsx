@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useProteggiOperazione } from "../Navigazione";
 import { useSessione } from "../account/sessione";
 import { ErroreApi, messaggio } from "../account/api";
 import { disponibile } from "../account/wallet";
@@ -9,7 +10,7 @@ import { firma, type Intento, type Preparazione } from "./firma";
 export function Permesso({ children }: { children: ReactNode }) {
   const { profilo: p } = useSessione();
   if (typeof window === "undefined" || !window.isSecureContext || !window.crypto?.subtle)
-    return <p>Per firmare apri la pagina in HTTPS o su localhost.</p>;
+    return <p>Per firmare, apri SafeResale con una connessione sicura.</p>;
   if (!p?.indirizzoWallet || !disponibile(p.idUtente, p.indirizzoWallet))
     return (
       <Link href="/account" className="sr-wallet-link">
@@ -34,6 +35,7 @@ export default function Conferma({ contratto, titolo, intento, children, prepara
   const { profilo, aggiorna } = useSessione();
   const [errore, segnala] = useState("");
   const [fase, imposta] = useState("");
+  useProteggiOperazione(!!fase);
   const modulo = useRef<HTMLFormElement>(null);
   return (
     <Permesso>
@@ -52,7 +54,7 @@ export default function Conferma({ contratto, titolo, intento, children, prepara
             imposta("Verifica dei dati…");
             const dati = await prepara();
             if (!modulo.current) return;
-            imposta("Firma locale…");
+            imposta("Firma in corso...");
             const sig = await firma(dati, intento, profilo, contratto, pin);
             if (!modulo.current || !modulo.current.getClientRects().length) return;
             imposta("Conferma sulla blockchain…");

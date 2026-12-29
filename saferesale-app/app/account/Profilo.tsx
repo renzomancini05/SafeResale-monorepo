@@ -98,9 +98,7 @@ export default function AreaPersonale({ attiva }: Sezione) {
         </section>
         {!sicuro && !profilo.indirizzoWallet && <aside role="status">
           <strong>Accesso riuscito. Il wallet non è ancora stato creato.</strong>
-          <p>Per continuare, apri SafeResale in HTTPS sul telefono oppure vai su
-            {" "}<code>http://localhost:3000</code> sul Mac e accedi con la stessa email.</p>
-          <p>Vedrai la procedura per generare le 12 parole e scegliere il PIN.</p>
+          <p>Per creare il wallet, apri SafeResale con una connessione sicura e accedi con la stessa email.</p>
         </aside>}
         {profilo.indirizzoWallet && profilo.emittenteApprovato && <Link className="sr-wallet-link" href="/emissione">Emetti un certificato</Link>}
         {profilo.indirizzoWallet && <Link className="sr-wallet-primaria" href="/portafoglio">I miei certificati</Link>}
@@ -110,6 +108,6 @@ export default function AreaPersonale({ attiva }: Sezione) {
       {nota && <p role="alert">{nota}</p>}
       <button className="sr-esci" disabled={uscita || salvataggio} onClick={termina}>{uscita ? "Disconnessione…" : "Esci dalla sessione"}</button>
     </main>
-    <Navigazione attiva={attiva ?? "portafoglio"} />
+    <Navigazione attiva={attiva} />
   </>;
 }
