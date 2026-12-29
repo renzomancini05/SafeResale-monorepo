@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Navigazione from "../Navigazione";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { accedi, api, messaggio, type Operazione } from "./api";
@@ -60,7 +61,7 @@ export default function Modulo({ modo }: { modo: Operazione }) {
     }
   }
 
-  return (
+  return (<>
     <main className="sr-auth">
       <p className="sr-wallet-occhiello">{nuovo ? "Registrazione" : "Area personale"}</p>
       <h1>{nuovo ? "Crea il tuo account" : "Accedi a SafeResale"}</h1>
@@ -101,5 +102,6 @@ export default function Modulo({ modo }: { modo: Operazione }) {
       </Link>
       <Link className="sr-ritorno" href="/registro">Consulta il registro pubblico</Link>
     </main>
-  );
+    <Navigazione />
+  </>);
 }

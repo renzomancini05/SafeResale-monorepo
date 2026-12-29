@@ -4,7 +4,7 @@ import { api, corrente, ErroreApi, messaggio, type Profilo } from "./api";
 import { useSessione } from "./sessione";
 import { conserva, crea } from "./wallet";
 
-export default function Configura({ utente }: { utente: Profilo }) {
+export default function Configura({ utente, occupato, uscita }: { utente: Profilo; occupato: (v: boolean) => void; uscita: boolean }) {
   const { aggiorna } = useSessione();
   const recupero = !!utente.indirizzoWallet;
   const [frase, scrivi] = useState("");
@@ -20,12 +20,13 @@ export default function Configura({ utente }: { utente: Profilo }) {
   }
 
   async function salva() {
-    if (attesa) return;
+    if (attesa || uscita) return;
     const parole = (recupero ? frase : conferma).trim().toLowerCase().replace(/\s+/g, " ");
     if (parole.split(" ").length !== 12 || (!recupero && parole !== frase))
       return segnala("Controlla le 12 parole e il loro ordine.");
     if (!/^\d{6}$/.test(pin)) return segnala("Scegli un PIN di 6 cifre.");
     if (pin !== ripeti) return segnala("I PIN non coincidono.");
+    occupato(true);
     attendi(true);
     segnala("");
     try {
@@ -46,14 +47,18 @@ export default function Configura({ utente }: { utente: Profilo }) {
       else if (e instanceof ErroreApi && e.stato === 409) segnala(e.message + " Ricarica il profilo.");
       else if (e instanceof ErroreApi || e instanceof TypeError) segnala(messaggio(e));
       else segnala("Controlla le parole e verifica che il browser consenta il salvataggio locale.");
-    } finally { attendi(false); }
+    } finally { occupato(false); attendi(false); }
   }
 
   return <>
     <h1>{recupero ? "Ripristina wallet" : "Crea il tuo wallet"}</h1>
     <p>{recupero ? "Inserisci le 12 parole del wallet associato e scegli il PIN per questo dispositivo."
       : "Il wallet sarà creato su questo dispositivo. Annota le 12 parole in ordine e custodiscile al sicuro."}</p>
-    <aside>Non condividere mai la frase o il PIN. Usa solo wallet di prova in sviluppo.</aside>
+    <aside>
+  Custodisci le 12 parole di recupero in un luogo sicuro.
+  Non condividerle mai con nessuno, così come il tuo PIN.
+  SafeResale non può recuperarle in caso di smarrimento.
+</aside>
     {!recupero && !frase ? <button className="sr-wallet-primaria" onClick={genera}>Genera le 12 parole</button> : <>
       {!recupero && <ol className="sr-parole" translate="no">
         {frase.split(" ").map((parola, i) => <li key={i}>{parola}</li>)}
@@ -68,7 +73,7 @@ export default function Configura({ utente }: { utente: Profilo }) {
       <label htmlFor="ripeti">Conferma PIN</label>
       <input id="ripeti" type="password" inputMode="numeric" autoComplete="off" maxLength={6}
         value={ripeti} onChange={e => ripetiPin(e.target.value)} disabled={attesa} />
-      <button className="sr-wallet-primaria" disabled={attesa} onClick={salva}>
+      <button className="sr-wallet-primaria" disabled={attesa || uscita} onClick={salva}>
         {attesa ? "Salvataggio…" : recupero ? "Ripristina wallet" : "Associa wallet"}
       </button>
     </>}
