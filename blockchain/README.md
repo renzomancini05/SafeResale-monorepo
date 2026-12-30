@@ -1,57 +1,44 @@
-# Sample Hardhat 3 Project (`node:test` and `viem`)
+# blockchain — Smart Contract SafeResale
 
-This project showcases a Hardhat 3 project using the native Node.js test runner (`node:test`) and the `viem` library for Ethereum interactions.
+Modulo Hardhat 3 contenente lo smart contract ERC-721 / EIP-712 [`SafeResale.sol`](./contracts/SafeResale.sol), lo script di deploy Ignition, i dati di seed e la suite di test.
 
-To learn more about Hardhat 3, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3](https://hardhat.org/hardhat3-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+## Requisiti
 
-## Project Overview
+- Node.js 22+ e npm
 
-This example project includes:
+## Installazione
 
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using [`node:test`](https://nodejs.org/api/test.html), the new Node.js native test runner, and [`viem`](https://viem.sh/).
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
-
-## Usage
-
-### Running Tests
-
-To run all the tests in the project, execute the following command:
-
-```shell
-npx hardhat test
+```bash
+npm ci
 ```
 
-You can also selectively run the Solidity or `node:test` tests:
+## Variabili d'ambiente
 
-```shell
-npx hardhat test solidity
-npx hardhat test nodejs
+- `ADMIN_ADDRESS`: *(opzionale)* indirizzo dell'amministratore (`DEFAULT_ADMIN_ROLE`) usato da Ignition; default account `#0` di Hardhat.
+- `VERIFIER_ADDRESS`: *(opzionale)* indirizzo del verificatore AI (`RUOLO_VERIFICATORE`) usato da Ignition; default account `#1` di Hardhat.
+- `CONTRACT_ADDRESS`: *(opzionale)* indirizzo del contratto usato da `scripts/seed.ts`; default primo indirizzo deterministico Hardhat.
+- `SEPOLIA_RPC_URL` e `SEPOLIA_PRIVATE_KEY`: *(opzionali)* solo per deploy su testnet Sepolia.
+
+## Compilazione e test
+
+```bash
+npx hardhat compile
+npm test
 ```
 
-### Make a deployment to Sepolia
+## Avvio locale, deploy e seed
 
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
+In un terminale avviare il nodo Hardhat locale:
 
-To run the deployment to a local chain:
-
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
+```bash
+npx hardhat node --hostname 0.0.0.0
 ```
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
+In un secondo terminale eseguire il deploy e il seed di prova:
 
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
-
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+```bash
+npx hardhat ignition deploy ./ignition/modules/SafeResale.ts --network localhost --reset
+npx hardhat run scripts/seed.ts --network localhost
 ```
 
-After setting the variable, you can run the deployment with the Sepolia network:
-
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
-```
+Nel Docker Compose della root del monorepo questi passaggi vengono eseguiti automaticamente da [`entrypoint.sh`](./entrypoint.sh).

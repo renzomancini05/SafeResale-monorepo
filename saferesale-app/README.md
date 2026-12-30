@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# saferesale-app — Frontend e API REST
 
-## Getting Started
+Applicazione web (Next.js App Router, PWA) e backend API REST di **SafeResale**.
 
-First, run the development server:
+## Requisiti
+
+- Node.js 20+ e npm
+- PostgreSQL 16 (con schema in `../db/init/schema.sql`)
+- Nodo blockchain Hardhat con contratto `SafeResale` deployato (`../blockchain`)
+- Storage S3 privato (`../storage`) e servizio `ai-verifier` (`../ai-verifier`)
+
+## Installazione
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npx prisma generate
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Variabili d'ambiente
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Per l'esecuzione con Docker Compose, le variabili vanno impostate nel file `.env` nella root del monorepo (copiato da `../.env.example`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Per l'avvio locale diretto, creare `.env` in questa cartella con:
 
-## Learn More
+| Variabile | Descrizione |
+| :--- | :--- |
+| `DATABASE_URL` | Stringa di connessione PostgreSQL (`postgresql://user:pass@localhost:5432/saferesale?schema=public`) |
+| `JWT_SECRET` | Segreto lungo e casuale per firmare il cookie JWT di sessione |
+| `RPC_URL` | Endpoint JSON-RPC del nodo blockchain (es. `http://127.0.0.1:8545`) |
+| `CONTRACT_ADDRESS` | Indirizzo del contratto `SafeResale` deployato |
+| `CONTRACT_DEPLOY_BLOCK` | *(Opzionale)* Blocco di deploy del contratto per la lettura degli eventi (default `0`) |
+| `RELAYER_PRIVATE_KEY` | Chiave privata del relayer che invia le transazioni pagando il gas |
+| `AI_VERIFIER_URL` | URL del servizio `ai-verifier` (es. `http://127.0.0.1:8000`) |
+| `STORAGE_ENDPOINT` | Host e porta dello storage S3 (es. `127.0.0.1:9000`) |
+| `STORAGE_BACKEND_KEY` / `STORAGE_BACKEND_SECRET` | Credenziali S3 del backend (lettura/scrittura) |
+| `DEV_HOST` | *(Opzionale)* IPv4 LAN per l'uso da smartphone tramite profilo `https` |
 
-To learn more about Next.js, take a look at the following resources:
+## Avvio locale e controlli
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Dalla root del monorepo è consigliato avviare l'intero stack con `docker compose up` (vedi `../README.md`). In alternativa, con gli altri servizi già attivi:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run dev      # sviluppo su http://localhost:3000
+npm run lint     # controllo ESLint
+npm run build    # build di produzione
+npm start        # avvio della build di produzione
+```
 
-## Deploy on Vercel
+## Script di supporto sviluppo (`test/`)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `approva-emittente.mjs`: assegna `RUOLO_EMITTENTE` on-chain e imposta `approvato = true` nel DB.
+- `revoca-emittente.mjs`: revoca `RUOLO_EMITTENTE` on-chain e imposta `approvato = false` nel DB.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+La documentazione completa delle API è disponibile in [`docs/API.md`](./docs/API.md).

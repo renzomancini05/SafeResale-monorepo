@@ -35,7 +35,7 @@ services:
     build: ./ai-verifier
     container_name: ai-verifier
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       STORAGE_ENDPOINT: storage:9000
       STORAGE_ACCESS_KEY: ${STORAGE_LETTURA_KEY:?STORAGE_LETTURA_KEY missing in .env}
