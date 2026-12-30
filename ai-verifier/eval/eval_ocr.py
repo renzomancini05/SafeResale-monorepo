@@ -53,6 +53,7 @@ def riassunto(righe: list[dict]) -> dict:
 
 
 def main() -> None:
+    """Misura quante volte si legge il codice dell'etichetta."""
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Accuratezza dell'OCR sul codice dell'etichetta")
     parser.add_argument("--data", type=Path, default=Path("data"), help="cartella del dataset")

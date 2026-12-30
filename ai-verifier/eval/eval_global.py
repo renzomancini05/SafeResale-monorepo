@@ -64,6 +64,7 @@ def tabella_auc(righe: list[dict]) -> list[dict]:
 
 
 def main() -> None:
+    """Calcola le somiglianze di DINOv2 e le AUC per angolazione."""
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Controllo globale con DINOv2 sulle coppie")
     parser.add_argument("--coppie", type=Path, required=True, help="CSV di build_pairs")

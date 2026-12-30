@@ -168,6 +168,7 @@ Le differenze di pochi casi su 32 sono indicative, non prove statistiche.
 7. **Test non del tutto cieco.** Le soglie vengono solo da V1–V2, ma metodo e gestione dello sfondo sono stati scelti guardando le coppie di tutte le sessioni.
 8. **Valutazione ripetuta una volta.** Il punteggio cambia secondo quale foto si passa per prima, e nella prima esecuzione l'ordine era diverso da quello del servizio. Corretto l'errore, taratura e test sono stati rifatti con la stessa regola: la soglia NON CONFORME è passata da 45 a 60 inlier e le scarpe vere bocciate da 2 a 1. Le ROC su tutte le coppie usano ancora un ordine misto e servono solo a confrontare i metodi.
 9. **Il codice non identifica l'esemplare.** Sull'etichetta si legge il codice del modello, uguale per molte scarpe: a distinguere l'esemplare sono le foto.
+10. **Solo la scarpa destra.** Il certificato è del paio, ma si fotografa sempre la destra: una sinistra sostituita non verrebbe scoperta.
 
 ## 9. Conclusioni
 
