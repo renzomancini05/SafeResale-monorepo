@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SessioneUtente } from "./account/sessione";
@@ -16,6 +16,15 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "SafeResale",
   description: "Consulta i certificati digitali dei tuoi beni.",
+  appleWebApp: {
+    capable: true,
+    title: "SafeResale",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#23262f",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
