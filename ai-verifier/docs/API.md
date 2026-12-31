@@ -106,7 +106,7 @@ Le foto ricevute vengono **cancellate** a fine elaborazione (RNF-DAT-05).
 - `reportJson`: il rapporto come testo, esattamente quello da cui è calcolato `reportHash`. **È questo da salvare**: riscrivendo `report` in un altro linguaggio l'hash potrebbe cambiare.
 - `expiresAt`: scadenza della firma, in secondi (di default 15 minuti dopo `issuedAt`). Se il compratore firma più tardi, la verifica va rifatta.
 - `signature`: firma EIP-712 da passare al contratto; `null` se il servizio non ha la chiave.
-- `heatmaps`: JPEG in base64, blu = uguale e rosso = diverso. Spiegano il verdetto, non lo decidono; mancano se le foto non si riescono ad allineare.
+- `heatmaps`: JPEG in base64, disegnate sulla foto **del compratore** (quella di riferimento non esce mai dal servizio); blu = uguale e rosso = diverso. Spiegano il verdetto, non lo decidono; mancano se le foto non si riescono ad allineare.
 
 **Errori:**
 
