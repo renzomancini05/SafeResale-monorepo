@@ -70,4 +70,4 @@ Metodo, risultati, limiti e comandi per rifare le misure sono nel [rapporto di v
 
 ## Altri documenti
 - [Specifica dell'interfaccia](docs/API.md)
-- [Licenze di librerie e modelli](LICENSES.md): i pesi di SuperPoint **non sono per uso commerciale**
+- [Licenze di librerie e modelli](../LICENSES.md): i pesi di SuperPoint **non sono per uso commerciale**
