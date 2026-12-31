@@ -7,6 +7,7 @@ import {
   type Hex,
 } from 'viem';
 import {
+  finalizzaScadenzaCessione,
   formatTokenIdHex,
   getBlockchainConfig,
   getContractRevertName,
@@ -14,6 +15,7 @@ import {
   getPublicClient,
   getRelayerWalletClient,
   isCertificatoInesistenteError,
+  risolviStatoEffettivo,
   safeResaleAbi,
 } from '@/lib/blockchain';
 import {
@@ -130,7 +132,7 @@ function validaCompratore(walletLower: string, compratoreLower: string) {
 async function verificaProprietarioEStatoAttivo(
   idCertificato: bigint,
   walletLower: string
-): Promise<StatoCertificato> {
+): Promise<{ stato: StatoCertificato; scadenzaDaFinalizzare: boolean }> {
   const client = getPublicClient();
   const { contractAddress } = getBlockchainConfig();
 
@@ -157,9 +159,15 @@ async function verificaProprietarioEStatoAttivo(
     );
   }
 
-  const stato = STATO_MAP[Number(statoCode)];
+  const statoCodeOnChain = Number(statoCode);
+  const statoEffettivoCode = await risolviStatoEffettivo({
+    idCertificato,
+    statoCode: statoCodeOnChain,
+  });
+
+  const stato = STATO_MAP[statoEffettivoCode];
   if (!stato) {
-    throw new Error(`Stato certificato sconosciuto ricevuto dal contratto: ${statoCode}`);
+    throw new Error(`Stato certificato sconosciuto ricevuto dal contratto: ${statoEffettivoCode}`);
   }
 
   if (stato === 'Rubato') {
@@ -175,7 +183,10 @@ async function verificaProprietarioEStatoAttivo(
     );
   }
 
-  return stato;
+  return {
+    stato,
+    scadenzaDaFinalizzare: statoCodeOnChain === 1 && statoEffettivoCode === 0,
+  };
 }
 
 function mappaErroreContratto(err: unknown): ErroreCessione | null {
@@ -278,7 +289,7 @@ export async function avviaCessione(params: {
 
   validaCompratore(walletLower, compratoreLower);
 
-  const [, chainId, nonce, block] = await Promise.all([
+  const [{ scadenzaDaFinalizzare }, chainId, nonce, block] = await Promise.all([
     verificaProprietarioEStatoAttivo(idCertificato, walletLower),
     publicClient.getChainId(),
     publicClient.readContract({
@@ -324,6 +335,16 @@ export async function avviaCessione(params: {
   }
 
   const { walletClient } = await getRelayerWalletClient();
+
+  if (scadenzaDaFinalizzare) {
+    try {
+      await finalizzaScadenzaCessione(idCertificato, walletClient);
+    } catch (err) {
+      const mappato = mappaErroreContratto(err);
+      if (mappato) throw mappato;
+      throw err;
+    }
+  }
 
   let request;
   try {
@@ -462,7 +483,7 @@ export async function getCessioniRicevute(
 
     if (STATO_MAP[Number(statoCode)] !== 'InCessione') return [];
     if (compratoreOfferta.toLowerCase() !== walletLower) return [];
-    if (scadenza <= nowSeconds) return [];
+    if (scadenza < nowSeconds) return [];
 
     return [
       {

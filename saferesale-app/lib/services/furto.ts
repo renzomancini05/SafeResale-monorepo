@@ -7,12 +7,14 @@ import {
   type Hex,
 } from 'viem';
 import {
+  finalizzaScadenzaCessione,
   formatTokenIdHex,
   getBlockchainConfig,
   getContractRevertName,
   getPublicClient,
   getRelayerWalletClient,
   isCertificatoInesistenteError,
+  risolviStatoEffettivo,
   safeResaleAbi,
 } from '@/lib/blockchain';
 import { STATO_MAP, type StatoCertificato } from '@/lib/services/consultazionePubblica';
@@ -98,7 +100,7 @@ async function verificaProprietarioEStato(
   idCertificato: bigint,
   walletLower: string,
   segnala: boolean
-): Promise<StatoCertificato> {
+): Promise<{ stato: StatoCertificato; scadenzaDaFinalizzare: boolean }> {
   const client = getPublicClient();
   const { contractAddress } = getBlockchainConfig();
 
@@ -125,13 +127,22 @@ async function verificaProprietarioEStato(
     );
   }
 
-  const stato = STATO_MAP[Number(statoCode)];
+  const statoCodeOnChain = Number(statoCode);
+  const statoEffettivoCode = await risolviStatoEffettivo({
+    idCertificato,
+    statoCode: statoCodeOnChain,
+  });
+
+  const stato = STATO_MAP[statoEffettivoCode];
   if (!stato) {
-    throw new Error(`Stato certificato sconosciuto ricevuto dal contratto: ${statoCode}`);
+    throw new Error(`Stato certificato sconosciuto ricevuto dal contratto: ${statoEffettivoCode}`);
   }
 
   validaPrecondizioniStato(stato, segnala);
-  return stato;
+  return {
+    stato,
+    scadenzaDaFinalizzare: statoCodeOnChain === 1 && statoEffettivoCode === 0,
+  };
 }
 
 function mappaErroreContratto(err: unknown, segnala: boolean): ErroreFurto | null {
@@ -225,7 +236,7 @@ export async function eseguiAzioneFurto(params: {
   const proprietario = getAddress(params.walletAddress);
   const scadenzaBigInt = BigInt(params.scadenzaFirma);
 
-  const [, chainId, nonce, block] = await Promise.all([
+  const [{ scadenzaDaFinalizzare }, chainId, nonce, block] = await Promise.all([
     verificaProprietarioEStato(idCertificato, walletLower, params.segnala),
     publicClient.getChainId(),
     publicClient.readContract({
@@ -279,6 +290,16 @@ export async function eseguiAzioneFurto(params: {
   }
 
   const { walletClient } = await getRelayerWalletClient();
+
+  if (params.segnala && scadenzaDaFinalizzare) {
+    try {
+      await finalizzaScadenzaCessione(idCertificato, walletClient);
+    } catch (err) {
+      const mappato = mappaErroreContratto(err, params.segnala);
+      if (mappato) throw mappato;
+      throw err;
+    }
+  }
 
   let request;
   try {
