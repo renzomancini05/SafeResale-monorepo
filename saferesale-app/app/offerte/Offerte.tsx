@@ -167,7 +167,7 @@ function Dettaglio({ o, contratto, torna, fatto }: Props) {
         <strong>{nome(o)}</strong>
         <code>{idCertificato}</code>
         <span>Serie · {o.numeroDiSerie?.toUpperCase() ?? "Non disponibile"}</span>
-        <span>{o.nomeEmittente}</span>
+        <span>{o.nomeEmittente.toUpperCase()}</span>
         <span>Scade il {data(o.scadenza)}</span>
       </section>
       {rapporto && <Rapporto r={rapporto} />}
@@ -284,6 +284,10 @@ function Rapporto({ r }: { r: RisultatoVerifica }) {
     <aside role="status">
       <h2>{{ CONFORME: "Conforme", INCERTO: "Incerto", NON_CONFORME: "Non conforme" }[r.verdetto]}</h2>
       <p>{r.motivo}</p>
+      <p>
+        <strong>Nota:</strong>{" "}
+        {"la verifica visiva attesta la corrispondenza con l'esemplare registrato all'emissione e non l'autenticità materiale assoluta dell'oggetto."}
+      </p>
       {r.numeroDiSerieLetto && <p>Codice letto · {r.numeroDiSerieLetto}</p>}
       {r.angolazioniDecisive?.length > 0 && (
         <p>Dettagli decisivi · {r.angolazioniDecisive.map((a) => a.replaceAll("_", " ")).join(", ")}</p>

@@ -1,0 +1,8 @@
+{
+	default_sni {$DEV_HOST:localhost}
+}
+
+{$DEV_HOST:localhost} {
+    tls internal
+    reverse_proxy web:3000
+}

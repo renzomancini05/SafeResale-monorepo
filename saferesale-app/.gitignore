@@ -47,4 +47,4 @@ next-env.d.ts
 /.devin/
 
 #debug
-/test/
+/test/dati_veri/

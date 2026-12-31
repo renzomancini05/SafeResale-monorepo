@@ -2,20 +2,6 @@ services:
   web:
     build: ./saferesale-app
     container_name: saferesale-app
-    profiles: ["prod"]
-    ports:
-      - "3000:3000"
-    environment:
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET missing in .env}
-      DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public"
-    depends_on:
-      db:
-        condition: service_healthy
-
-  web-dev:
-    build: ./saferesale-app
-    container_name: saferesale-app
-    profiles: ["dev"]
     ports:
       - "3000:3000"
     volumes:
@@ -34,7 +20,6 @@ services:
       STORAGE_ENDPOINT: storage:9000
       STORAGE_BACKEND_KEY: ${STORAGE_BACKEND_KEY}
       STORAGE_BACKEND_SECRET: ${STORAGE_BACKEND_SECRET}
-      WATCHPACK_POLLING: "true" #hot reload del codice
     depends_on:
       db:
         condition: service_healthy
@@ -49,7 +34,7 @@ services:
     build: ./ai-verifier
     container_name: ai-verifier
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       STORAGE_ENDPOINT: storage:9000
       STORAGE_ACCESS_KEY: ${STORAGE_LETTURA_KEY:?STORAGE_LETTURA_KEY missing in .env}
@@ -63,6 +48,7 @@ services:
 
   # Foto di riferimento: privato, cifrato e compatibile S3
   storage:
+    container_name: saferesale-storage
     image: chrislusf/seaweedfs:4.59
     restart: unless-stopped
     entrypoint: ["sh", "/avvia.sh"]
@@ -112,7 +98,25 @@ services:
         interval: 5s
         timeout: 5s
         retries: 10
+  
+  caddy:
+    container_name: https-proxy
+    image: caddy:2-alpine
+    profiles: ["https"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DEV_HOST: ${DEV_HOST:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
 
 volumes:
   saferesale_foto:
   saferesale_pgdata:
+  caddy_data:
+  caddy_config:

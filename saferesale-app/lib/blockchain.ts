@@ -28,6 +28,7 @@ export const safeResaleAbi = parseAbi([
   'function avviaCessione(uint256 idCertificato, address compratore, uint256 scadenzaOfferta, bytes firmaVenditore)',
   'function completaCessione(uint256 idCertificato, bool conVerifica, uint8 verdetto, bytes32 hashRapporto, uint256 scadenzaRapporto, uint256 scadenzaFirmaCompratore, bytes firmaCompratore, bytes firmaVerificatore)',
   'function registraVerdettoNonConforme(uint256 idCertificato, bytes32 hashRapporto, uint256 scadenzaRapporto, bytes firmaVerificatore)',
+  'function finalizzaScadenzaCessione(uint256 idCertificato)',
 
   // Scrittura furto (RS-6.1..6.7, RS-8.1)
   'function impostaStatoFurto(uint256 idCertificato, bool segnala, uint256 scadenzaFirma, bytes firmaProprietario)',
@@ -182,4 +183,32 @@ export async function getRelayerWalletClient() {
   });
 
   return { walletClient, publicClient, chainId };
+}
+
+/**
+ * Sincronizza on-chain la scadenza di un'offerta quando block.timestamp e' rimasto
+ * fermo prima della scadenza (es. Hardhat inattivo) ma l'orologio reale l'ha superata.
+ */
+export async function finalizzaScadenzaCessione(
+  idCertificato: bigint,
+  walletClient: Awaited<ReturnType<typeof getRelayerWalletClient>>['walletClient']
+): Promise<void> {
+  const publicClient = getPublicClient();
+  const { contractAddress } = getBlockchainConfig();
+
+  const { request } = await publicClient.simulateContract({
+    address: contractAddress,
+    abi: safeResaleAbi,
+    functionName: 'finalizzaScadenzaCessione',
+    args: [idCertificato],
+    account: walletClient.account,
+  });
+  const txHash = await walletClient.writeContract({
+    ...request,
+    abi: safeResaleAbi,
+  });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+  if (receipt.status !== 'success') {
+    throw new Error('Transazione di finalizzazione scadenza rifiutata dalla blockchain.');
+  }
 }

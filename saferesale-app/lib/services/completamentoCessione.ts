@@ -161,7 +161,7 @@ async function verificaOffertaPerCompratore(
   const [certificato, [compratore, scadenza, bloccata], block, offerte] = letture;
   const nowSeconds = getEffectiveNowSeconds(block.timestamp);
 
-  if (STATO_MAP[Number(certificato[3])] !== 'InCessione' || scadenza <= nowSeconds) {
+  if (STATO_MAP[Number(certificato[3])] !== 'InCessione' || scadenza < nowSeconds) {
     throw new ErroreCessione(
       409,
       "Per questo certificato non c'è un'offerta di cessione attiva (potrebbe essere scaduta)."
