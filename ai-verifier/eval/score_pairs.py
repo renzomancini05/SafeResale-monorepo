@@ -73,6 +73,7 @@ def stampa_mediane(righe: list[dict]) -> None:
 
 
 def main() -> None:
+    """Calcola e salva il punteggio di ogni coppia di foto."""
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Punteggi delle coppie di foto")
     parser.add_argument("--coppie", type=Path, required=True, help="CSV di build_pairs")

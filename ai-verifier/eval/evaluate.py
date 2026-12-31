@@ -115,6 +115,7 @@ def disegna(conteggi: dict[str, Counter], out: Path) -> None:
 
 
 def main() -> None:
+    """Misura i risultati finali su V3-V4 con le soglie configurate."""
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Valutazione finale su V3-V4")
     parser.add_argument("--data", type=Path, default=Path("data"), help="cartella del dataset")

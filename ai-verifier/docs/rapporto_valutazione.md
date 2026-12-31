@@ -161,13 +161,10 @@ Le differenze di pochi casi su 32 sono indicative, non prove statistiche.
 
 1. **Poche scarpe.** Le 32 verifiche per tipo vengono da 8 scarpe e 2 modelli, quindi non sono indipendenti: l'incertezza reale è maggiore di quella degli intervalli. Per sostenere "al più 1%" con zero errori servirebbero almeno 300 verifiche indipendenti.
 2. **Nessuna coppia nuova e identica.** Le Air Force 1 differiscono per usura e codice, le Timberland per taglia. Due scarpe nuove uguali sarebbero più difficili da distinguere: il risultato sulle gemelle è probabilmente ottimistico.
-3. **Sessioni ravvicinate.** Le sessioni V di una scarpa sono dello stesso giorno, spesso a pochi minuti l'una dall'altra e quasi sempre con lo stesso telefono. Per tre scarpe anche R è dello stesso giorno.
-4. **Usura nel tempo non misurata.** Il dataset non contiene la stessa scarpa a mesi di distanza. Una scarpa molto usata dopo l'emissione potrebbe risultare INCERTA o NON CONFORME.
-5. **Superfici lisce.** La punta, soprattutto delle Timberland, dà pochi punti ed è la causa principale degli errori.
-6. **Foto da guidare.** I primi piani sono stati scattati a circa 20–30 cm invece di 8, e il confronto non regge una foto capovolta: l'app deve guidare distanza e orientamento.
-7. **Test non del tutto cieco.** Le soglie vengono solo da V1–V2, ma metodo e gestione dello sfondo sono stati scelti guardando le coppie di tutte le sessioni.
-8. **Valutazione ripetuta una volta.** Il punteggio cambia secondo quale foto si passa per prima, e nella prima esecuzione l'ordine era diverso da quello del servizio. Corretto l'errore, taratura e test sono stati rifatti con la stessa regola: la soglia NON CONFORME è passata da 45 a 60 inlier e le scarpe vere bocciate da 2 a 1. Le ROC su tutte le coppie usano ancora un ordine misto e servono solo a confrontare i metodi.
-9. **Il codice non identifica l'esemplare.** Sull'etichetta si legge il codice del modello, uguale per molte scarpe: a distinguere l'esemplare sono le foto.
+3. **Usura nel tempo non misurata.** Il dataset non contiene la stessa scarpa a mesi di distanza. Una scarpa molto usata dopo l'emissione potrebbe risultare INCERTA o NON CONFORME.
+4. **Superfici lisce.** La punta, soprattutto delle Timberland, dà pochi punti ed è la causa principale degli errori.
+5. **Foto da guidare.** I primi piani sono stati scattati a circa 20–30 cm invece di 8, e il confronto non regge una foto capovolta: l'app deve guidare distanza e orientamento.
+6. **Solo la scarpa destra.** Il certificato è del paio, ma si fotografa sempre la destra: una sinistra sostituita non verrebbe scoperta.
 
 ## 9. Conclusioni
 

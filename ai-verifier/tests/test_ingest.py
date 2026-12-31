@@ -94,7 +94,11 @@ def test_importazione_completa(tmp_path):
     # 5 foto importate con i nomi standard, nell'ordine dell'EXIF
     foto = leggi_csv(out / "manifest_foto.csv")
     assert [f["originale"].split("/")[-1] for f in foto] == [
-        "IMG_5.jpg", "IMG_4.jpg", "IMG_3.jpg", "IMG_2.jpg", "IMG_1.jpg",
+        "IMG_5.jpg",
+        "IMG_4.jpg",
+        "IMG_3.jpg",
+        "IMG_2.jpg",
+        "IMG_1.jpg",
     ]
     assert foto[0]["file"] == "foto/obj01/obj01_R_laterale_esterno_1.jpg"
     assert foto[4]["angolazione"] == "cuciture_tallone"

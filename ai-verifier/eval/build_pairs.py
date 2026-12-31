@@ -97,12 +97,14 @@ def coppie_verifica(foto: list[dict], oggetti: dict[str, dict], sessioni: list[s
 
 
 def stampa_conteggi(nome: str, righe: list[dict]) -> None:
+    """Quante coppie ci sono per ogni tipo."""
     conteggi = Counter(r["tipo"] for r in righe)
     dettaglio = ", ".join(f"{tipo} {n}" for tipo, n in sorted(conteggi.items()))
     print(f"{nome}: {len(righe)} coppie ({dettaglio})")
 
 
 def main() -> None:
+    """Genera i tre CSV delle coppie: ROC, taratura e test."""
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Genera le coppie di valutazione")
     parser.add_argument("--data", type=Path, default=Path("data"), help="cartella del dataset")
@@ -127,4 +129,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

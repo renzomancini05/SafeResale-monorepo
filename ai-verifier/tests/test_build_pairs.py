@@ -83,4 +83,3 @@ def test_nessuna_verifica_di_test_nelle_sessioni_di_taratura():
 
     assert righe
     assert not any("_V1_" in r["foto_query"] for r in righe)
-

@@ -77,6 +77,7 @@ def calcola(righe: list[dict], data: Path, esempi: Path | None = None) -> list[d
 
 
 def main() -> None:
+    """Confronta la mappa delle differenze tra stessa scarpa e gemella."""
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Prova della mappa delle differenze")
     parser.add_argument("--coppie", type=Path, required=True, help="CSV di build_pairs")

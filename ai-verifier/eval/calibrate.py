@@ -49,10 +49,12 @@ class Verifica:
 
     @property
     def peggiore(self) -> float:
+        """Il punteggio dell'angolazione peggiore, quello che decide il verdetto."""
         return min(self.punteggi.values())
 
     @property
     def modello(self) -> float:
+        """La somiglianza media di DINOv2 tra le foto."""
         return float(np.mean(self.somiglianze))
 
 
@@ -139,12 +141,14 @@ def disegna(verifiche: list[Verifica], soglie: Soglie, out: Path) -> None:
 
 
 def stampa(titolo: str, conteggi: dict[str, Counter]) -> None:
+    """Tabella dei verdetti per tipo di verifica."""
     print(f"\n{titolo}\n{'':>24}" + "".join(f"{v:>14}" for v in Verdetto))
     for tipo, conteggio in conteggi.items():
         print(f"{tipo:>24}" + "".join(f"{conteggio[v]:>14}" for v in Verdetto))
 
 
 def main() -> None:
+    """Sceglie le soglie su V1-V2 e ne salva il grafico."""
     sys.stdout.reconfigure(encoding="utf-8")
     out = Path("eval/out")
     parser = argparse.ArgumentParser(description="Taratura delle soglie del verdetto")

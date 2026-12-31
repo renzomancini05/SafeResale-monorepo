@@ -72,7 +72,11 @@ def test_dataset_parziale_ma_corretto_non_ha_errori(tmp_path):
 
     assert report.errori == []
     assert report.stato["obj01"] == {
-        "R": "ok", "V1": "ok", "V2": "manca", "V3": "manca", "V4": "manca",
+        "R": "ok",
+        "V1": "ok",
+        "V2": "manca",
+        "V3": "manca",
+        "V4": "manca",
     }
     assert any("sessioni da scattare V2, V3, V4" in a for a in report.avvisi)
 
