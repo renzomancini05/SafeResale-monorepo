@@ -20,7 +20,6 @@ services:
       STORAGE_ENDPOINT: storage:9000
       STORAGE_BACKEND_KEY: ${STORAGE_BACKEND_KEY}
       STORAGE_BACKEND_SECRET: ${STORAGE_BACKEND_SECRET}
-      WATCHPACK_POLLING: "true" #hot reload del codice
     depends_on:
       db:
         condition: service_healthy
