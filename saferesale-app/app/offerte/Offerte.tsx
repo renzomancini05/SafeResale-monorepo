@@ -167,7 +167,7 @@ function Dettaglio({ o, contratto, torna, fatto }: Props) {
         <strong>{nome(o)}</strong>
         <code>{idCertificato}</code>
         <span>Serie · {o.numeroDiSerie?.toUpperCase() ?? "Non disponibile"}</span>
-        <span>{o.nomeEmittente}</span>
+        <span>{o.nomeEmittente.toUpperCase()}</span>
         <span>Scade il {data(o.scadenza)}</span>
       </section>
       {rapporto && <Rapporto r={rapporto} />}

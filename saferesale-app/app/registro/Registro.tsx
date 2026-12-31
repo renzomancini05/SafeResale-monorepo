@@ -117,7 +117,7 @@ function Consultazione({ iniziale, torna, azioni }: Props) {
         <b data-stato={stato}>{stato}</b>
         <dl>
           <div><dt>Numero di serie</dt><dd>{bene.numeroDiSerie?.toUpperCase() ?? "Non disponibile"}</dd></div>
-          <div><dt>Emittente</dt><dd>{bene.nomeEmittente}</dd></div>
+          <div><dt>Emittente</dt><dd>{bene.nomeEmittente.toUpperCase()}</dd></div>
           <div><dt>Emissione</dt><dd>{data(bene.dataEmissione)}</dd></div>
           <div><dt>Passaggi di proprietà</dt><dd>{bene.numeroPassaggi}</dd></div>
         </dl>
