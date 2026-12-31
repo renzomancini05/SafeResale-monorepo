@@ -87,6 +87,7 @@ def stampa(righe: list[dict]) -> None:
 
 
 def main() -> None:
+    """Misura il controllo di qualità sulle foto buone e su quelle sbagliate apposta."""
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Taratura del controllo di qualità")
     parser.add_argument(

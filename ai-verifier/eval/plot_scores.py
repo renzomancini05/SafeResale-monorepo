@@ -93,6 +93,7 @@ def disegna_istogrammi(metodo: str, gruppi: dict, out: Path) -> None:
 
 
 def main() -> None:
+    """Disegna ROC e istogrammi e salva le AUC."""
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="ROC e istogrammi dei punteggi")
     parser.add_argument("punteggi", type=Path, nargs="+", help="CSV di score_pairs")

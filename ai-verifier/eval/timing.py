@@ -102,6 +102,7 @@ def disegna(secondi: list[float], path: Path) -> None:
 
 
 def main() -> None:
+    """Cronometra le verifiche sul servizio acceso."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument("--data", type=Path, default=Path("data"))
