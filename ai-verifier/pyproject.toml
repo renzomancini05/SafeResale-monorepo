@@ -1,0 +1,17 @@
+# Configurazione degli strumenti di sviluppo del servizio ai-verifier.
+# Le dipendenze restano in requirements.txt / requirements-dev.txt.
+
+[tool.ruff]
+# Python usato dal servizio (README, Dockerfile)
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+# E/W = stile PEP 8, F = errori (variabili non definite, import inutili),
+# I = ordine degli import, UP = sintassi moderna di Python, B = bug frequenti
+select = ["E", "W", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# permette ai test di importare "app" ed "eval" lanciando pytest da ai-verifier/
+pythonpath = ["."]

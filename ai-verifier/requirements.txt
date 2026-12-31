@@ -1,4 +1,19 @@
+# PyTorch dalla versione solo CPU: niente GPU e immagine Docker più piccola
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 fastapi
 uvicorn[standard]
 pydantic-settings
 python-multipart
+pyyaml
+numpy
+opencv-python-headless
+torch
+torchvision
+kornia
+rembg[cpu]
+rapidocr
+timm
+scikit-image
+eth-account
+minio

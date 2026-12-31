@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# saferesale-app — Frontend e API REST
 
-## Getting Started
+Applicazione web (Next.js App Router, PWA) e backend API REST di **SafeResale**.
 
-First, run the development server:
+## Struttura
+- `app/` — pagine dell'interfaccia utente e route handler in `app/api/`
+- `lib/` — autenticazione, servizi applicativi, repository Prisma, client blockchain, storage e verificatore AI
+- `prisma/` — schema e configurazione Prisma per PostgreSQL
+- `public/` — asset statici e icone PWA
+- `docs/` — documentazione delle API
+- `test/` — script locali di supporto allo sviluppo (esclusi da Git)
+
+## Avvio con Docker
+
+Dalla cartella principale del progetto, dopo aver copiato `.env.example` in `.env`:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose up --build web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Partono l'app e i servizi da cui dipende (`db`, `blockchain`, `storage` e `ai-verifier`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Applicazione web: http://localhost:3000
+- Per l'accesso da smartphone in rete locale con HTTPS (`docker compose --profile https up`), vedere il [README principale](../README.md).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Avvio senza Docker
 
-## Learn More
+Serve **Node.js 20+**, con gli altri servizi già attivi: PostgreSQL 16 (schema in `../db/init/schema.sql`), nodo blockchain con `SafeResale` deployato (`../blockchain`), storage S3 (`../storage`) e `ai-verifier` (`../ai-verifier`). Da `saferesale-app/`:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm ci
+npx prisma generate
+# creare .env con le variabili indicate nella sezione Configurazione
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Applicazione in sviluppo: http://localhost:3000
+- Per la build di produzione: `npm run build` e poi `npm start`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Configurazione
 
-## Deploy on Vercel
+Con Docker Compose le variabili si impostano nel `.env` nella root del monorepo (copiato da `../.env.example`). Per l'avvio senza Docker vanno definite in `saferesale-app/.env`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variabili | A cosa servono |
+|---|---|
+| `DATABASE_URL` | connessione PostgreSQL (es. `postgresql://user:pass@localhost:5432/saferesale?schema=public`) |
+| `JWT_SECRET` | segreto per firmare il cookie di sessione |
+| `RPC_URL`, `CONTRACT_ADDRESS`, `CONTRACT_DEPLOY_BLOCK` | endpoint del nodo blockchain, indirizzo del contratto e *(opzionale)* blocco di deploy per leggere gli eventi |
+| `RELAYER_PRIVATE_KEY` | chiave privata del relayer che invia le transazioni pagando il gas |
+| `AI_VERIFIER_URL` | URL del servizio `ai-verifier` (es. `http://127.0.0.1:8000`) |
+| `STORAGE_ENDPOINT`, `STORAGE_BACKEND_KEY`, `STORAGE_BACKEND_SECRET` | host/porta e credenziali S3 del backend (lettura e scrittura foto di riferimento) |
+| `DEV_HOST` | *(opzionale)* IPv4 in LAN per l'uso da smartphone tramite profilo `https` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Chiavi private e segreti sono riservati: i file `.env` non vanno su GitHub.
+
+## Test e stile
+
+```bash
+npm run lint
+npm run build
+```
+
+Per l'abilitazione/revoca locale di un emittente su ambiente di sviluppo sono presenti gli script `test/approva-emittente.mjs` e `test/revoca-emittente.mjs` (cartella ignorata da Git).
+
+## Altri documenti
+- [Specifica dell'interfaccia API](docs/API.md)
+- [Licenze di librerie e modelli](../LICENSES.md)
