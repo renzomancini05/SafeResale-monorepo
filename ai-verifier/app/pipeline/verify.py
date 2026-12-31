@@ -11,7 +11,7 @@ from eth_utils import keccak
 from app.angles import get_category
 from app.config import get_settings
 from app.pipeline import matcher, ocr
-from app.pipeline.alignment import disegna, mappa_differenze, omografia
+from app.pipeline.alignment import disegna, mappa_differenze, omografia, riporta
 from app.pipeline.global_check import impronta, somiglianza
 from app.pipeline.quality import controlla, leggi_grigio
 from app.pipeline.segmentation import leggi_colore, maschera
@@ -19,6 +19,7 @@ from app.pipeline.verdict import decidi
 from app.schemas import VerificationReport
 
 AREA_MINIMA = 0.02  # sotto il 2% della foto rembg non ha trovato la scarpa
+MIN_INLIER_MAPPA = 12  # con meno punti (altro modello) le foto non si allineano davvero
 
 
 class FotoDaRifare(ValueError):
@@ -65,19 +66,26 @@ def confronta(angolazione: str, nuova: bytes, riferimento: bytes) -> Confronto:
     b = matcher.estrai(leggi_grigio(riferimento), aree[1])
     coppie = matcher.corrispondenze(a, b)
     impronte = [impronta(c, m) for c, m in zip(colori, aree, strict=True)]
+    punteggio = matcher.inlier(a, b, coppie)
+    matrice = omografia(a, b, coppie) if punteggio >= MIN_INLIER_MAPPA else None
     return Confronto(
-        punteggio=matcher.inlier(a, b, coppie),
+        punteggio=punteggio,
         somiglianza=somiglianza(*impronte),
-        heatmap=_heatmap(*colori, omografia(a, b, coppie), aree[1]),
+        heatmap=_heatmap(*colori, matrice, aree),
     )
 
 
 def _heatmap(
-    nuova: np.ndarray, riferimento: np.ndarray, matrice: np.ndarray | None, area: np.ndarray
+    nuova: np.ndarray,
+    riferimento: np.ndarray,
+    matrice: np.ndarray | None,
+    aree: list[np.ndarray],
 ) -> bytes | None:
+    """La mappa sulla foto del compratore: quella di riferimento è privata e non va mostrata."""
     if matrice is None:
         return None
-    figura = disegna(riferimento, *mappa_differenze(nuova, riferimento, matrice, area))
+    mappa, valida = mappa_differenze(nuova, riferimento, matrice, aree[1])
+    figura = disegna(nuova, *riporta(mappa, valida, matrice, aree[0]))
     return cv2.imencode(".jpg", figura)[1].tobytes()
 
 

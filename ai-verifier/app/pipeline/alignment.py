@@ -69,14 +69,27 @@ def mappa_differenze(
     return np.where(valida, differenze(rif, allineata), 0), valida
 
 
+def riporta(
+    mappa: np.ndarray, valida: np.ndarray, matrice: np.ndarray, area: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Sposta la mappa dal riferimento alla foto nuova; `area` è la maschera della foto nuova."""
+    misura = (area.shape[1], area.shape[0])
+    inversa = cv2.WARP_INVERSE_MAP  # la matrice porta la foto nuova sul riferimento
+    mappa = cv2.warpPerspective(mappa, matrice, misura, flags=cv2.INTER_LINEAR | inversa)
+    zona = cv2.warpPerspective(
+        valida.astype(np.uint8), matrice, misura, flags=cv2.INTER_NEAREST | inversa
+    )
+    return mappa, (zona > 0) & area
+
+
 def media(mappa: np.ndarray, valida: np.ndarray) -> float:
     """Differenza media sulla zona valida: un numero solo per riassumere la mappa."""
     return float(mappa[valida].mean()) if valida.any() else 0.0
 
 
-def disegna(riferimento: np.ndarray, mappa: np.ndarray, valida: np.ndarray) -> np.ndarray:
-    """La heatmap sopra il riferimento: blu = uguale, rosso = diverso; fuori zona è scurita."""
-    foto = riduci(riferimento)
+def disegna(colore: np.ndarray, mappa: np.ndarray, valida: np.ndarray) -> np.ndarray:
+    """La heatmap sopra la foto: blu = uguale, rosso = diverso; fuori zona è scurita."""
+    foto = riduci(colore)
     colori = cv2.applyColorMap((mappa * 255).astype(np.uint8), cv2.COLORMAP_TURBO)
     risultato = (foto * 0.35).astype(np.uint8)
     risultato[valida] = (foto[valida] * 0.45 + colori[valida] * 0.55).astype(np.uint8)
