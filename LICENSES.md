@@ -20,6 +20,8 @@ Elenco delle principali librerie software, componenti infrastrutturali e modelli
 
 Altre dipendenze dirette rilevanti in `saferesale-app` e `blockchain`: `bcryptjs` (BSD-3-Clause), `jose` (MIT), `zod` (MIT), `@scure/bip39` (MIT), `tailwindcss` (MIT), `typescript` (Apache-2.0), `eslint` (MIT), `@nomicfoundation/hardhat-ignition` (MIT), `@nomicfoundation/hardhat-toolbox-viem` (MIT).
 
+Altre dipendenze dirette di `ai-verifier`: `pydantic-settings`, `PyYAML`, `onnxruntime`, `eth-account`, `pytest`, `ruff` (MIT), `kornia`, `timm`, `python-multipart`, `minio` (Apache-2.0), `uvicorn`, `torchvision`, `numpy`, `scikit-image`, `httpx`, `scipy` (BSD), `Pillow` (MIT-CMU), `matplotlib` (licenza Matplotlib, simile a BSD).
+
 > **Nota sulle licenze dei tool di sviluppo:** il pacchetto transitivo `@nomicfoundation/ignition-ui` (`3.2.0`, utilizzato solo come dipendenza di Hardhat Ignition) non dichiara esplicitamente un campo `license` nel proprio `package.json`. Lo smart contract `blockchain/contracts/SafeResale.sol` riporta intestazione SPDX `MIT`.
 
 ## Modelli AI utilizzati (`ai-verifier`)
