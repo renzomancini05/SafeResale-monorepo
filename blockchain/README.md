@@ -1,44 +1,63 @@
 # blockchain — Smart Contract SafeResale
 
-Modulo Hardhat 3 contenente lo smart contract ERC-721 / EIP-712 [`SafeResale.sol`](./contracts/SafeResale.sol), lo script di deploy Ignition, i dati di seed e la suite di test.
+Modulo Hardhat 3 contenente lo smart contract ERC-721 / EIP-712 `SafeResale.sol`, lo script di deploy Ignition, i dati di seed e la suite di test.
 
-## Requisiti
+## Struttura
+- `contracts/` — smart contract [`SafeResale.sol`](contracts/SafeResale.sol)
+- `ignition/` — modulo di deploy Ignition
+- `scripts/` — script di seed con certificati di prova
+- `test/` — test automatici dello smart contract
+- `entrypoint.sh` — script di avvio automatico usato dal container Docker
 
-- Node.js 22+ e npm
+## Avvio con Docker
 
-## Installazione
+Dalla cartella principale del progetto:
+
+```bash
+docker compose up --build blockchain
+```
+
+Il container esegue [`entrypoint.sh`](entrypoint.sh), che avvia il nodo Hardhat su `0.0.0.0:8545`, fa il deploy di `SafeResale` con Ignition (`--reset`) e popola i dati iniziali con `scripts/seed.ts`.
+
+- Endpoint JSON-RPC locale: http://localhost:8545
+
+## Avvio senza Docker
+
+Serve **Node.js 22+**. Da `blockchain/`:
 
 ```bash
 npm ci
-```
-
-## Variabili d'ambiente
-
-- `ADMIN_ADDRESS`: *(opzionale)* indirizzo dell'amministratore (`DEFAULT_ADMIN_ROLE`) usato da Ignition; default account `#0` di Hardhat.
-- `VERIFIER_ADDRESS`: *(opzionale)* indirizzo del verificatore AI (`RUOLO_VERIFICATORE`) usato da Ignition; default account `#1` di Hardhat.
-- `CONTRACT_ADDRESS`: *(opzionale)* indirizzo del contratto usato da `scripts/seed.ts`; default primo indirizzo deterministico Hardhat.
-- `SEPOLIA_RPC_URL` e `SEPOLIA_PRIVATE_KEY`: *(opzionali)* solo per deploy su testnet Sepolia.
-
-## Compilazione e test
-
-```bash
 npx hardhat compile
-npm test
-```
-
-## Avvio locale, deploy e seed
-
-In un terminale avviare il nodo Hardhat locale:
-
-```bash
 npx hardhat node --hostname 0.0.0.0
 ```
 
-In un secondo terminale eseguire il deploy e il seed di prova:
+In un secondo terminale, sempre da `blockchain/`, eseguire deploy e seed sul nodo locale:
 
 ```bash
 npx hardhat ignition deploy ./ignition/modules/SafeResale.ts --network localhost --reset
 npx hardhat run scripts/seed.ts --network localhost
 ```
 
-Nel Docker Compose della root del monorepo questi passaggi vengono eseguiti automaticamente da [`entrypoint.sh`](./entrypoint.sh).
+## Configurazione
+
+Tutte le variabili seguenti sono opzionali per l'esecuzione sul nodo Hardhat locale:
+
+| Variabili | A cosa servono |
+|---|---|
+| `ADMIN_ADDRESS`, `VERIFIER_ADDRESS` | indirizzi assegnati a `DEFAULT_ADMIN_ROLE` e `RUOLO_VERIFICATORE` durante il deploy Ignition (default account `#0` e `#1` di Hardhat) |
+| `CONTRACT_ADDRESS` | indirizzo del contratto usato da `scripts/seed.ts` (default primo indirizzo deterministico Hardhat) |
+| `SEPOLIA_RPC_URL`, `SEPOLIA_PRIVATE_KEY` | configurazione opzionale per deploy su testnet Sepolia |
+
+Eventuali file `.env` con chiavi private non vanno caricati su GitHub.
+
+## Test
+
+```bash
+npm test
+```
+
+Esegue `hardhat test` sulla suite in `test/SafeResale.test.ts`.
+
+## Altri documenti
+- [Smart contract SafeResale.sol](contracts/SafeResale.sol)
+- [Licenze di librerie e modelli](../LICENSES.md)

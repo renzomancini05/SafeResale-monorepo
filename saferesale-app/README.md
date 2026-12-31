@@ -2,53 +2,66 @@
 
 Applicazione web (Next.js App Router, PWA) e backend API REST di **SafeResale**.
 
-## Requisiti
+## Struttura
+- `app/` — pagine dell'interfaccia utente e route handler in `app/api/`
+- `lib/` — autenticazione, servizi applicativi, repository Prisma, client blockchain, storage e verificatore AI
+- `prisma/` — schema e configurazione Prisma per PostgreSQL
+- `public/` — asset statici e icone PWA
+- `docs/` — documentazione delle API
+- `test/` — script locali di supporto allo sviluppo (esclusi da Git)
 
-- Node.js 20+ e npm
-- PostgreSQL 16 (con schema in `../db/init/schema.sql`)
-- Nodo blockchain Hardhat con contratto `SafeResale` deployato (`../blockchain`)
-- Storage S3 privato (`../storage`) e servizio `ai-verifier` (`../ai-verifier`)
+## Avvio con Docker
 
-## Installazione
+Dalla cartella principale del progetto, dopo aver copiato `.env.example` in `.env`:
+
+```bash
+docker compose up --build web
+```
+
+Partono l'app e i servizi da cui dipende (`db`, `blockchain`, `storage` e `ai-verifier`).
+
+- Applicazione web: http://localhost:3000
+- Per l'accesso da smartphone in rete locale con HTTPS (`docker compose --profile https up`), vedere il [README principale](../README.md).
+
+## Avvio senza Docker
+
+Serve **Node.js 20+**, con gli altri servizi già attivi: PostgreSQL 16 (schema in `../db/init/schema.sql`), nodo blockchain con `SafeResale` deployato (`../blockchain`), storage S3 (`../storage`) e `ai-verifier` (`../ai-verifier`). Da `saferesale-app/`:
 
 ```bash
 npm ci
 npx prisma generate
+# creare .env con le variabili indicate nella sezione Configurazione
+npm run dev
 ```
 
-## Variabili d'ambiente
+- Applicazione in sviluppo: http://localhost:3000
+- Per la build di produzione: `npm run build` e poi `npm start`
 
-Per l'esecuzione con Docker Compose, le variabili vanno impostate nel file `.env` nella root del monorepo (copiato da `../.env.example`).
+## Configurazione
 
-Per l'avvio locale diretto, creare `.env` in questa cartella con:
+Con Docker Compose le variabili si impostano nel `.env` nella root del monorepo (copiato da `../.env.example`). Per l'avvio senza Docker vanno definite in `saferesale-app/.env`.
 
-| Variabile | Descrizione |
-| :--- | :--- |
-| `DATABASE_URL` | Stringa di connessione PostgreSQL (`postgresql://user:pass@localhost:5432/saferesale?schema=public`) |
-| `JWT_SECRET` | Segreto lungo e casuale per firmare il cookie JWT di sessione |
-| `RPC_URL` | Endpoint JSON-RPC del nodo blockchain (es. `http://127.0.0.1:8545`) |
-| `CONTRACT_ADDRESS` | Indirizzo del contratto `SafeResale` deployato |
-| `CONTRACT_DEPLOY_BLOCK` | *(Opzionale)* Blocco di deploy del contratto per la lettura degli eventi (default `0`) |
-| `RELAYER_PRIVATE_KEY` | Chiave privata del relayer che invia le transazioni pagando il gas |
+| Variabili | A cosa servono |
+|---|---|
+| `DATABASE_URL` | connessione PostgreSQL (es. `postgresql://user:pass@localhost:5432/saferesale?schema=public`) |
+| `JWT_SECRET` | segreto per firmare il cookie di sessione |
+| `RPC_URL`, `CONTRACT_ADDRESS`, `CONTRACT_DEPLOY_BLOCK` | endpoint del nodo blockchain, indirizzo del contratto e *(opzionale)* blocco di deploy per leggere gli eventi |
+| `RELAYER_PRIVATE_KEY` | chiave privata del relayer che invia le transazioni pagando il gas |
 | `AI_VERIFIER_URL` | URL del servizio `ai-verifier` (es. `http://127.0.0.1:8000`) |
-| `STORAGE_ENDPOINT` | Host e porta dello storage S3 (es. `127.0.0.1:9000`) |
-| `STORAGE_BACKEND_KEY` / `STORAGE_BACKEND_SECRET` | Credenziali S3 del backend (lettura/scrittura) |
-| `DEV_HOST` | *(Opzionale)* IPv4 LAN per l'uso da smartphone tramite profilo `https` |
+| `STORAGE_ENDPOINT`, `STORAGE_BACKEND_KEY`, `STORAGE_BACKEND_SECRET` | host/porta e credenziali S3 del backend (lettura e scrittura foto di riferimento) |
+| `DEV_HOST` | *(opzionale)* IPv4 in LAN per l'uso da smartphone tramite profilo `https` |
 
-## Avvio locale e controlli
+Chiavi private e segreti sono riservati: i file `.env` non vanno su GitHub.
 
-Dalla root del monorepo è consigliato avviare l'intero stack con `docker compose up` (vedi `../README.md`). In alternativa, con gli altri servizi già attivi:
+## Test e stile
 
 ```bash
-npm run dev      # sviluppo su http://localhost:3000
-npm run lint     # controllo ESLint
-npm run build    # build di produzione
-npm start        # avvio della build di produzione
+npm run lint
+npm run build
 ```
 
-## Script di supporto sviluppo (`test/`)
+Per l'abilitazione/revoca locale di un emittente su ambiente di sviluppo sono presenti gli script `test/approva-emittente.mjs` e `test/revoca-emittente.mjs` (cartella ignorata da Git).
 
-- `approva-emittente.mjs`: assegna `RUOLO_EMITTENTE` on-chain e imposta `approvato = true` nel DB.
-- `revoca-emittente.mjs`: revoca `RUOLO_EMITTENTE` on-chain e imposta `approvato = false` nel DB.
-
-La documentazione completa delle API è disponibile in [`docs/API.md`](./docs/API.md).
+## Altri documenti
+- [Specifica dell'interfaccia API](docs/API.md)
+- [Licenze di librerie e modelli](../LICENSES.md)

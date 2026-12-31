@@ -7,47 +7,67 @@ firmato: conforme, non conforme o incerto (SRS §3.1.5).
 Gira su CPU, senza GPU (RNF-VIN-03).
 
 ## Struttura
-- `app/` — API e configurazione (`angles.yaml`, `config.py`, `main.py`, `report.py`)
-- `app/pipeline/` — stadi della pipeline (qualità, segmentazione, DINOv2, OCR, matching, mappa delle differenze, verdetto)
+- `app/` — API e configurazione
+- `app/pipeline/` — stadi della pipeline (qualità, sfondo, DINOv2, OCR, SuperPoint, mappa delle differenze, verdetto)
 - `eval/` — script di valutazione sul dataset
 - `tests/` — test automatici
+- `docs/` — documentazione
 
-## Requisiti
-- Python 3.11
+## Avvio con Docker
 
-## Installazione
+Dalla cartella principale del progetto, dopo aver copiato `.env.example` in `.env`:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # su Windows PowerShell: .venv\Scripts\Activate.ps1
+docker compose up --build ai-verifier
+```
+
+Partono il servizio e lo storage delle foto. La prima build scarica anche i modelli, quindi richiede qualche minuto.
+
+- Stato del servizio: http://localhost:8000/health
+- Prova delle API dal browser: http://localhost:8000/docs
+
+## Avvio senza Docker
+
+Serve **Python 3.11**. Da `ai-verifier/`:
+
+```bash
+py -3.11 -m venv .venv            # Linux e macOS: python3.11 -m venv .venv
+.venv\Scripts\activate            # Linux e macOS: source .venv/bin/activate
 pip install -r requirements-dev.txt
 pip install --no-deps -r requirements-lightglue.txt
+copy .env.example .env            # Linux e macOS: cp .env.example .env
+uvicorn app.main:app --port 8000
 ```
 
-*(Per l'esecuzione senza strumenti di test/lint è sufficiente `requirements.txt` al posto di `requirements-dev.txt`.)*
+LightGlue si installa a parte con `--no-deps`, altrimenti porta una seconda versione di OpenCV.
 
-## Configurazione (`.env`)
+## Configurazione
 
-Copiare `.env.example` in `.env` e impostare i valori necessari:
+Tutto si legge dal file `.env`, mai dal codice. I valori sono spiegati in [.env.example](.env.example).
 
-- `PIPELINE_VERSION`: versione riportata nei rapporti di verifica.
-- `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`: accesso in sola lettura allo storage S3 delle foto di riferimento (se `STORAGE_ENDPOINT` è vuoto usa `RIFERIMENTI_DIR`).
-- `VERIFIER_PRIVATE_KEY`, `CHAIN_ID`, `CONTRACT_ADDRESS`, `RAPPORTO_DURATA_SECONDI`: firma EIP-712 dei rapporti.
-- `QUALITA_*` e `VERDETTO_*`: soglie del controllo qualità e del verdetto.
+| Variabili | A cosa servono |
+|---|---|
+| `STORAGE_*` | storage delle foto di riferimento; senza `STORAGE_ENDPOINT` si usa la cartella `RIFERIMENTI_DIR` |
+| `VERIFIER_PRIVATE_KEY`, `CHAIN_ID`, `CONTRACT_ADDRESS` | firma del rapporto; se vuote il servizio funziona, ma il rapporto non è firmato |
+| `RAPPORTO_DURATA_SECONDI` | validità del rapporto |
+| `QUALITA_*`, `VERDETTO_*` | soglie, tarate sul dataset |
 
-## Avvio locale e controlli
+La chiave privata è segreta: il file `.env` non va su GitHub.
 
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-Con Docker Compose dalla root del monorepo il servizio viene avviato automaticamente sulla rete interna Docker (esposto solo su `127.0.0.1:8000`).
-
-Lint e test:
+## Test e stile
 
 ```bash
-ruff check .
 pytest
+ruff check .
+ruff format --check .
 ```
 
-La documentazione delle API è disponibile in [`docs/API.md`](./docs/API.md).
+GitHub esegue `pytest` e `ruff check` a ogni PR che modifica questa cartella.
+
+## Valutazione
+
+Metodo, risultati, limiti e comandi per rifare le misure sono nel [rapporto di valutazione](docs/rapporto_valutazione.md). Il dataset non è nel repository.
+
+## Altri documenti
+- [Specifica dell'interfaccia](docs/API.md)
+- [Licenze di librerie e modelli](LICENSES.md): i pesi di SuperPoint **non sono per uso commerciale**
